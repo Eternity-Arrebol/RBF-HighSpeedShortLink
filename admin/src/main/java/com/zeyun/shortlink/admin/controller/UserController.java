@@ -1,6 +1,9 @@
 package com.zeyun.shortlink.admin.controller;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.zeyun.shortlink.admin.common.convention.result.Result;
+import com.zeyun.shortlink.admin.common.convention.result.Results;
+import com.zeyun.shortlink.admin.dto.resp.UserActualRespDTO;
 import com.zeyun.shortlink.admin.dto.resp.UserRespDTO;
 import com.zeyun.shortlink.admin.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +25,14 @@ public class UserController {
 	 */
 	@GetMapping("/api/short-link/v1/user/{username}")
 	public Result<UserRespDTO> getUserByUsername(@PathVariable("username") String username) {
+		return Results.success(userService.getUserByUsername(username));
+	}
 
-		return new Result<UserRespDTO>().setCode("0").setData(userService.getUserByUsername(username));
+	/**
+	 * 根据用户名查询用户无脱敏信息
+	 */
+	@GetMapping("/api/short-link/v1/actual/user/{username}")
+	public Result<UserActualRespDTO> getActualUserByUsername(@PathVariable("username") String username) {
+		return Results.success(BeanUtil.toBean(userService.getUserByUsername(username), UserActualRespDTO.class));
 	}
 }
