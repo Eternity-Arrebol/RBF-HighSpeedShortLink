@@ -2,6 +2,7 @@ package com.zeyun.shortlink.admin.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.zeyun.shortlink.admin.dao.entity.UserDO;
+import com.zeyun.shortlink.admin.dto.req.UserRegisterReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.UserRespDTO;
 
 public interface UserService extends IService<UserDO> {
@@ -20,5 +21,12 @@ public interface UserService extends IService<UserDO> {
 	 * @param username 用户名
 	 * @return true 存在/false 不存在
 	 */
-	Boolean hasUsername(String username);
+	Boolean existUsername(String username);
+
+	/**
+	 * 注册用户
+	 *
+	 * @param requestParam 注册请求参数
+	 */
+	void register(UserRegisterReqDTO requestParam);
 }
