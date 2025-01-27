@@ -2,12 +2,14 @@ package com.zeyun.shortlink.admin.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.admin.common.convention.exception.ClientException;
 import com.zeyun.shortlink.admin.common.enums.UserErrorCodeEnum;
 import com.zeyun.shortlink.admin.dao.entity.UserDO;
 import com.zeyun.shortlink.admin.dao.mapper.UserMapper;
 import com.zeyun.shortlink.admin.dto.req.UserRegisterReqDTO;
+import com.zeyun.shortlink.admin.dto.req.UserUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.UserRespDTO;
 import com.zeyun.shortlink.admin.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -70,10 +72,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 			if (!isSuccess) throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);
 			userRegisterCachePenetrationBloomFilter.add(requestParam.getUsername());
 		} catch (Exception e) {
-			log.error("捕获了异常:{}",e.getMessage());
+			log.error("捕获了异常:{}", e.getMessage());
 			throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);
 		} finally {
 			if (lock.isHeldByCurrentThread()) lock.unlock();
 		}
+	}
+
+	@Override
+	public void update(UserUpdateReqDTO requestParam) {
+		// TODO: 2025/1/27 验证修改的用户是否为当前的登录用户，避免修改其他人信息 
+		LambdaUpdateWrapper<UserDO> updateWrapper = new LambdaUpdateWrapper<UserDO>()
+				.eq(UserDO::getUsername, requestParam.getUsername());
+		baseMapper.update(BeanUtil.toBean(requestParam, UserDO.class), updateWrapper);
 	}
 }
