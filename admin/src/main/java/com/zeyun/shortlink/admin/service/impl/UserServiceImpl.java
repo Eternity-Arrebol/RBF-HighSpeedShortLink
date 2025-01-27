@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements UserService {
 
 	private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
@@ -40,7 +41,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
 	@Override
 	public Boolean existUsername(String username) {
-		return userRegisterCachePenetrationBloomFilter.contains(username);
+		// return userRegisterCachePenetrationBloomFilter.contains(username);
+		if (userRegisterCachePenetrationBloomFilter.contains(username)) {
+			return true;
+		}
+		return baseMapper.selectCount(new LambdaQueryWrapper<UserDO>().eq(UserDO::getUsername, username)) > 0;
 	}
 
 	@Override
