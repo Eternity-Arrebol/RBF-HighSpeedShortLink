@@ -77,7 +77,16 @@ public class UserController {
 	 * 检查用户是否登录
 	 */
 	@GetMapping("/api/short-link/v1/user/check-login")
-	public Result<Boolean> checkLogin(@RequestParam String username,@RequestParam String token) {
-		return Results.success(userService.checkLogin(username,token));
+	public Result<Boolean> checkLogin(@RequestParam String username, @RequestParam String token) {
+		return Results.success(userService.checkLogin(username, token));
+	}
+
+	/**
+	 * 用户退出登录
+	 */
+	@GetMapping("/api/short-link/v1/user/logout")
+	public Result<Void> logout(@RequestParam String username, @RequestParam String token) {
+		userService.logout(username, token);
+		return Results.success();
 	}
 }

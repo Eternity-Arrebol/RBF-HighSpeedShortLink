@@ -139,4 +139,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 		// 使用安全的字符串比较方法
 		return MessageDigest.isEqual(token.getBytes(), redisToken.toString().getBytes());
 	}
+
+	@Override
+	public void logout(String username, String token) {
+		// 先检查用户是否登录
+		if(!Boolean.TRUE.equals(checkLogin(username, token))){
+			throw new ClientException("用户未登录");
+		}
+		redisTemplate.delete(LOCK_USER_LOGIN_KEY + username);
+	}
 }
