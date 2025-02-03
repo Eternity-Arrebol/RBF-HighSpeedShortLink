@@ -111,7 +111,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
 		UserDO userDO = baseMapper.selectOne(queryWrapper);
 		if (userDO == null) {
-			throw new ClientException(USER_NULL)
+			throw new ClientException(USER_NULL);
 		}
 		// 假设uuid作为token
 		String uuid = UUID.randomUUID().toString();
@@ -119,7 +119,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 		 * 将用户信息和token存入redis中，并设置过期时间
 		 * 返回token
 		 */
-		HashMap<String, Object> map = new HashMap<String, Object>;
+		HashMap<String, Object> map = new HashMap<String, Object>();
 		map.put("token", uuid);
 		map.put("user", userDO);
 		redisTemplate.opsForHash().putAll(LOCK_USER_LOGIN_KEY + userDO.getUsername(), map);

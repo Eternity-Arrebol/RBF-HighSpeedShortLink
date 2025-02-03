@@ -39,7 +39,7 @@ public interface UserService extends IService<UserDO> {
 	 *
 	 * @param requestParam 修改请求参数
 	 */
-	void update(@RequestBody UserUpdateReqDTO requestParam)
+	void update(@RequestBody UserUpdateReqDTO requestParam);
 
 	/**
 	 * 用户登录
