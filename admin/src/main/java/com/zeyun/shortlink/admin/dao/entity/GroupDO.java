@@ -1,20 +1,19 @@
 package com.zeyun.shortlink.admin.dao.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.zeyun.shortlink.admin.common.database.BaseDO;
+import lombok.*;
 
 /**
  * 短链接分组实体
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @TableName("t_group")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GroupDO {
+public class GroupDO extends BaseDO {
 
 	/**
 	 * id
@@ -40,4 +39,6 @@ public class GroupDO {
 	 * 分组排序
 	 */
 	private Integer sortOrder;
+
+
 }
