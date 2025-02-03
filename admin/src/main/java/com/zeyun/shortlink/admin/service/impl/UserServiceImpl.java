@@ -143,7 +143,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 	@Override
 	public void logout(String username, String token) {
 		// 先检查用户是否登录
-		if(!Boolean.TRUE.equals(checkLogin(username, token))){
+		if (!Boolean.TRUE.equals(checkLogin(username, token))) {
 			throw new ClientException("用户未登录");
 		}
 		redisTemplate.delete(LOCK_USER_LOGIN_KEY + username);
