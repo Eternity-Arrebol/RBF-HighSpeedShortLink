@@ -1,15 +1,19 @@
 package com.zeyun.shortlink.admin.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.admin.dao.entity.GroupDO;
 import com.zeyun.shortlink.admin.dao.mapper.GroupMapper;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 import com.zeyun.shortlink.admin.service.GroupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 短链接分组接口实现层
@@ -34,6 +38,18 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 				.name(requestParam.getName())
 				.build();
 		baseMapper.insert(groupDO);
+	}
+
+	@Override
+	public List<GroupQueryRespDTO> listGroup() {
+		// TODO: 2025/2/3 从请求获取用户名
+		String username = "admin";
+		LambdaQueryWrapper<GroupDO> queryWrapper = new LambdaQueryWrapper<GroupDO>()
+				.eq(GroupDO::getUsername, username)
+				.orderByDesc(GroupDO::getSortOrder, GroupDO::getUpdateTime)
+				.eq(GroupDO::getDelFlag, 0);
+		List<GroupDO> groupDOS = baseMapper.selectList(queryWrapper);
+		return BeanUtil.copyToList(groupDOS, GroupQueryRespDTO.class);
 	}
 
 	/**
