@@ -2,6 +2,7 @@ package com.zeyun.shortlink.admin.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.UUID;
+import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -119,9 +120,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 		 * 将用户信息和token存入redis中，并设置过期时间
 		 * 返回token
 		 */
-		HashMap<String, Object> map = new HashMap<String, Object>();
+		HashMap<String, Object> map = new HashMap<>();
 		map.put("token", uuid);
-		map.put("user", userDO);
+		map.put("user", JSON.toJSONString(userDO));
 		redisTemplate.opsForHash().putAll(LOCK_USER_LOGIN_KEY + userDO.getUsername(), map);
 		redisTemplate.expire(LOCK_USER_LOGIN_KEY + userDO.getUsername(), 30, java.util.concurrent.TimeUnit.MINUTES);
 		return new UserLoginRespDTO(uuid);
