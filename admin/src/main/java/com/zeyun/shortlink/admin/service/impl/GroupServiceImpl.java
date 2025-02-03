@@ -30,6 +30,7 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 		// 生成6位随机数
 		GroupDO groupDO = GroupDO.builder()
 				.gid(gid)
+				.sortOrder(0) // 分组排序，默认0
 				.name(requestParam.getName())
 				.build();
 		baseMapper.insert(groupDO);
