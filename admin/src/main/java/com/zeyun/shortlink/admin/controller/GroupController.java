@@ -3,13 +3,11 @@ package com.zeyun.shortlink.admin.controller;
 import com.zeyun.shortlink.admin.common.convention.result.Result;
 import com.zeyun.shortlink.admin.common.convention.result.Results;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 import com.zeyun.shortlink.admin.service.GroupService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -24,7 +22,7 @@ public class GroupController {
 	/**
 	 * 添加短链接分组
 	 */
-	@PutMapping("/api/short-link/v1/group")
+	@PostMapping("/api/short-link/v1/group")
 	public Result<Void> saveGroup(@RequestBody GroupSaveReqDTO requestParam) {
 		groupService.saveGroup(requestParam);
 		return Results.success();
@@ -37,5 +35,14 @@ public class GroupController {
 	public Result<List<GroupQueryRespDTO>> listGroup() {
 		List<GroupQueryRespDTO> list = groupService.listGroup();
 		return Results.success(list);
+	}
+
+	/**
+	 * 修改短链接分组
+	 */
+	@PutMapping ("/api/short-link/v1/group")
+	public Result<Void> updateGroup(@RequestBody GroupUpdateReqDTO requestParam) {
+		groupService.updateGroup(requestParam);
+		return Results.success();
 	}
 }

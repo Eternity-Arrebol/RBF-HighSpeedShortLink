@@ -3,11 +3,13 @@ package com.zeyun.shortlink.admin.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.admin.common.biz.user.UserContext;
 import com.zeyun.shortlink.admin.dao.entity.GroupDO;
 import com.zeyun.shortlink.admin.dao.mapper.GroupMapper;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 import com.zeyun.shortlink.admin.service.GroupService;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +52,17 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 				.eq(GroupDO::getDelFlag, 0);
 		List<GroupDO> groupDOS = baseMapper.selectList(queryWrapper);
 		return BeanUtil.copyToList(groupDOS, GroupQueryRespDTO.class);
+	}
+
+	@Override
+	public void updateGroup(GroupUpdateReqDTO requestParam) {
+		LambdaUpdateWrapper<GroupDO> updateWrapper = new LambdaUpdateWrapper<GroupDO>()
+				.eq(GroupDO::getUsername, UserContext.getUsername())
+				.eq(GroupDO::getGid, requestParam.getGid())
+				.eq(GroupDO::getDelFlag, 0);
+		GroupDO groupDO = new GroupDO();
+		groupDO.setName(requestParam.getName());
+		baseMapper.update(groupDO, updateWrapper);
 	}
 
 	/**
