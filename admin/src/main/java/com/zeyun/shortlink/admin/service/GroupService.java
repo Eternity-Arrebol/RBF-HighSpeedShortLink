@@ -3,6 +3,7 @@ package com.zeyun.shortlink.admin.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.zeyun.shortlink.admin.dao.entity.GroupDO;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.req.GroupSortReqDTO;
 import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 
@@ -39,4 +40,11 @@ public interface GroupService extends IService<GroupDO> {
 	 * @param gid 分组gid
 	 */
 	void deleteGroup(String gid);
+
+	/**
+	 * 排序短链接分组
+	 *
+	 * @param requestParam 排序短链接分组请求参数
+	 */
+	void sortGroup(List<GroupSortReqDTO> requestParam);
 }

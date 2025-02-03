@@ -9,12 +9,14 @@ import com.zeyun.shortlink.admin.common.biz.user.UserContext;
 import com.zeyun.shortlink.admin.dao.entity.GroupDO;
 import com.zeyun.shortlink.admin.dao.mapper.GroupMapper;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.req.GroupSortReqDTO;
 import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 import com.zeyun.shortlink.admin.service.GroupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -73,6 +75,22 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 		GroupDO groupDO = new GroupDO();
 		groupDO.setDelFlag(1);
 		baseMapper.update(groupDO, updateWrapper);
+	}
+
+	@Transactional
+	@Override
+	public void sortGroup(List<GroupSortReqDTO> requestParam) {
+		for (GroupSortReqDTO groupSortReqDTO : requestParam) {
+			LambdaUpdateWrapper<GroupDO> updateWrapper = new LambdaUpdateWrapper<GroupDO>()
+					.eq(GroupDO::getUsername, UserContext.getUsername())
+					.eq(GroupDO::getGid, groupSortReqDTO.getGid())
+					.eq(GroupDO::getDelFlag, 0);
+			GroupDO groupDO = GroupDO.builder()
+					.sortOrder(groupSortReqDTO.getSortOrder())
+					.build();
+			baseMapper.update(groupDO, updateWrapper);
+		}
+
 	}
 
 	/**

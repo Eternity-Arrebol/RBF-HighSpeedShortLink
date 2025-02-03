@@ -3,6 +3,7 @@ package com.zeyun.shortlink.admin.controller;
 import com.zeyun.shortlink.admin.common.convention.result.Result;
 import com.zeyun.shortlink.admin.common.convention.result.Results;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
+import com.zeyun.shortlink.admin.dto.req.GroupSortReqDTO;
 import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
 import com.zeyun.shortlink.admin.service.GroupService;
@@ -40,7 +41,7 @@ public class GroupController {
 	/**
 	 * 修改短链接分组
 	 */
-	@PutMapping ("/api/short-link/v1/group")
+	@PutMapping("/api/short-link/v1/group")
 	public Result<Void> updateGroup(@RequestBody GroupUpdateReqDTO requestParam) {
 		groupService.updateGroup(requestParam);
 		return Results.success();
@@ -49,9 +50,18 @@ public class GroupController {
 	/**
 	 * 删除短链接分组
 	 */
-	@DeleteMapping ("/api/short-link/v1/group")
+	@DeleteMapping("/api/short-link/v1/group")
 	public Result<Void> deleteGroup(@RequestParam String gid) {
 		groupService.deleteGroup(gid);
+		return Results.success();
+	}
+
+	/**
+	 * 对短链接分组排序
+	 */
+	@PostMapping("/api/short-link/v1/group/sort")
+	public Result<Void> sortGroup(@RequestBody List<GroupSortReqDTO> requestParam) {
+		groupService.sortGroup(requestParam);
 		return Results.success();
 	}
 }
