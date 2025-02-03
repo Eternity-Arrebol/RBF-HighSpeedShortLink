@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.zeyun.shortlink.admin.common.biz.user.UserContext;
 import com.zeyun.shortlink.admin.dao.entity.GroupDO;
 import com.zeyun.shortlink.admin.dao.mapper.GroupMapper;
 import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
@@ -36,16 +37,15 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 				.gid(gid)
 				.sortOrder(0) // 分组排序，默认0
 				.name(requestParam.getName())
+				.username(UserContext.getUsername())
 				.build();
 		baseMapper.insert(groupDO);
 	}
 
 	@Override
 	public List<GroupQueryRespDTO> listGroup() {
-		// TODO: 2025/2/3 从请求获取用户名
-		String username = "admin";
 		LambdaQueryWrapper<GroupDO> queryWrapper = new LambdaQueryWrapper<GroupDO>()
-				.eq(GroupDO::getUsername, username)
+				.eq(GroupDO::getUsername, UserContext.getUsername())
 				.orderByDesc(GroupDO::getSortOrder, GroupDO::getUpdateTime)
 				.eq(GroupDO::getDelFlag, 0);
 		List<GroupDO> groupDOS = baseMapper.selectList(queryWrapper);
@@ -61,8 +61,7 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 	private boolean availableGid(String gid) {
 		LambdaQueryWrapper<GroupDO> queryWrapper = new LambdaQueryWrapper<GroupDO>()
 				.eq(GroupDO::getGid, gid)
-				// TODO: 2025/2/3 设置用户名
-				.eq(GroupDO::getUsername, null);
+				.eq(GroupDO::getUsername, UserContext.getUsername());
 		GroupDO hasGroup = baseMapper.selectOne(queryWrapper);
 		return hasGroup != null;
 	}
