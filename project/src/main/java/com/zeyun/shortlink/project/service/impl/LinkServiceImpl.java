@@ -2,13 +2,17 @@ package com.zeyun.shortlink.project.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
 import com.zeyun.shortlink.project.dao.mapper.LinkMapper;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBloomFilter;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,17 +20,28 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements LinkService {
+
+	private final RBloomFilter<String> shortUrlCreateCachePenetrationBloomFilter;
 
 	@Override
 	public LinkCreateRespDTO createShortLink(LinkCreateReqDTO requestParam) {
 		// 获取hash后的短链接
 		String shortLinkSuffix = generateSuffix(requestParam);
+		String fullShortUrl = requestParam.getDomain() + "/" + shortLinkSuffix;
+
 		LinkDO linkDO = BeanUtil.toBean(requestParam, LinkDO.class);
-		linkDO.setFullShortUrl(requestParam.getDomain() + "/" + shortLinkSuffix);
+		linkDO.setFullShortUrl(fullShortUrl);
 		linkDO.setShortUri(shortLinkSuffix);
 		linkDO.setEnableStatus(1);
-		baseMapper.insert(linkDO);
+		try {
+			baseMapper.insert(linkDO);
+		} catch (DuplicateKeyException e) {
+			log.error("短链接重复:{}", fullShortUrl);
+			throw new ServiceException("短链接重复");
+		}
+		shortUrlCreateCachePenetrationBloomFilter.add(fullShortUrl);
 		return LinkCreateRespDTO.builder()
 				.fullShortUrl(linkDO.getFullShortUrl())
 				.originUrl(linkDO.getOriginUrl())
@@ -36,6 +51,18 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
 		String originUrl = requestParam.getOriginUrl();
-		return HashUtil.hashToBase62(originUrl);
+		// 拼接时间戳
+		originUrl += System.currentTimeMillis();
+		String shortUrl;
+		// 重试次数
+		int numberOfRetries = 0;
+		while (numberOfRetries < 10) {
+			shortUrl = HashUtil.hashToBase62(originUrl);
+			if (shortUrlCreateCachePenetrationBloomFilter.contains(requestParam.getDomain() + "/" + shortUrl)) {
+				numberOfRetries++;
+			} else return shortUrl;
+
+		}
+		throw new ServiceException("短链接创建错误，请重试");
 	}
 }
