@@ -62,4 +62,23 @@
 
     </dependencies>
 
+
+    <build>
+        <finalName>${project.artifactId</finalName>
+        <plugins>
+            <!--            打包时增加tomcat一起-->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>
