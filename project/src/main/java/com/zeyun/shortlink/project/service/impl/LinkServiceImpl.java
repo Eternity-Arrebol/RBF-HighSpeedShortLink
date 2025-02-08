@@ -1,11 +1,14 @@
 package com.zeyun.shortlink.project.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
 import com.zeyun.shortlink.project.dao.mapper.LinkMapper;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
+import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
@@ -47,6 +50,17 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.originUrl(linkDO.getOriginUrl())
 				.gid(linkDO.getGid())
 				.build();
+	}
+
+	@Override
+	public IPage<LinkCreateRespDTO> pageShortLink(LinkPageReqDTO requestParam) {
+		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+				.eq(LinkDO::getGid, requestParam.getGid())
+				.eq(LinkDO::getDelFlag, 0)
+				.eq(LinkDO::getEnableStatus, 0)
+				.orderByDesc(LinkDO::getCreateTime);
+		IPage<LinkDO> resultPage = baseMapper.selectPage(requestParam, queryWrapper);
+		return resultPage.convert(item -> BeanUtil.toBean(item, LinkCreateRespDTO.class));
 	}
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
