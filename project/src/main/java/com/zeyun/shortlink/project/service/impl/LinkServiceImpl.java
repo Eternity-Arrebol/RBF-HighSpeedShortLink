@@ -54,10 +54,10 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	@Override
 	public IPage<LinkCreateRespDTO> pageShortLink(LinkPageReqDTO requestParam) {
-		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+			LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
 				.eq(LinkDO::getGid, requestParam.getGid())
 				.eq(LinkDO::getDelFlag, 0)
-				.eq(LinkDO::getEnableStatus, 0)
+				.eq(LinkDO::getEnableStatus, 1)
 				.orderByDesc(LinkDO::getCreateTime);
 		IPage<LinkDO> resultPage = baseMapper.selectPage(requestParam, queryWrapper);
 		return resultPage.convert(item -> BeanUtil.toBean(item, LinkCreateRespDTO.class));
