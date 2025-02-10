@@ -6,12 +6,12 @@ import com.zeyun.shortlink.project.common.convention.result.Results;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
+import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 短链接控制层
@@ -37,5 +37,12 @@ public class LinkController {
 		return Results.success(linkService.pageShortLink(requestParam));
 	}
 
+	/**
+	 * 分组查询短链接数量
+	 */
+	@GetMapping("/api/short-link/v1/count")
+	public Result<List<LinkGroupCountQueryRespDTO>> listGroupLinkCount(@RequestParam("requestParam")List<String> requestParam) {
+		return Results.success(linkService.listGroupLinkCount(requestParam));
+	}
 
 }

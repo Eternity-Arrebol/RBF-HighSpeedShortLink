@@ -2,7 +2,9 @@ package com.zeyun.shortlink.project.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
@@ -10,6 +12,7 @@ import com.zeyun.shortlink.project.dao.mapper.LinkMapper;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
+import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +20,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 短链接接口实现层
@@ -61,6 +67,18 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.orderByDesc(LinkDO::getCreateTime);
 		IPage<LinkDO> resultPage = baseMapper.selectPage(requestParam, queryWrapper);
 		return resultPage.convert(item -> BeanUtil.toBean(item, LinkCreateRespDTO.class));
+	}
+
+	@Override
+	public List<LinkGroupCountQueryRespDTO> listGroupLinkCount(List<String> requestParam) {
+		QueryWrapper<LinkDO> queryWrapper = Wrappers.query();
+		queryWrapper.eq("enable_status", 1)
+				.in("gid", requestParam)
+				.groupBy("gid")
+				.select("gid as gid", "count(*) as count")
+		;
+		List<Map<String,Object>> linkDOList = baseMapper.selectMaps(queryWrapper);
+		return BeanUtil.copyToList(linkDOList, LinkGroupCountQueryRespDTO.class);
 	}
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
