@@ -1,0 +1,48 @@
+package com.zeyun.shortlink.admin.remote.dto;
+
+import cn.hutool.http.HttpUtil;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.TypeReference;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.zeyun.shortlink.admin.common.convention.result.Result;
+import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
+import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
+import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public interface LinkRemoteService {
+
+	/**
+	 * 创建短链接
+	 *
+	 * @param requestParam 分页短链接请求参数
+	 * @return 短链接创建响应
+	 */
+	default Result<LinkCreateRespDTO> createShortLink(LinkCreateReqDTO requestParam) {
+		String resultBodyStr = HttpUtil.post("http://127.0.0.1:8001/api/short-link/v1/create",
+				JSON.toJSONString(requestParam));
+		return JSON.parseObject(resultBodyStr, new TypeReference<Result<LinkCreateRespDTO>>() {
+		});
+	}
+
+	/**
+	 * 分页查询短链接
+	 *
+	 * @param requestParam 请求参数
+	 * @return 分页响应
+	 */
+	default Result<IPage<LinkCreateRespDTO>> pageShortLink(LinkPageReqDTO requestParam) {
+		Map<String, Object> requestMap = new HashMap<>();
+		requestMap.put("gid", requestParam.getGid());
+		requestMap.put("current", requestParam.getCurrent());
+		requestMap.put("size", requestParam.getSize());
+
+		String resultPageStr = HttpUtil.get("http://127.0.0.1:8001/api/short-link/v1/page", requestMap);
+		return JSON.parseObject(resultPageStr, new TypeReference<Result<IPage<LinkCreateRespDTO>>>() {
+		});
+	}
+
+
+}
