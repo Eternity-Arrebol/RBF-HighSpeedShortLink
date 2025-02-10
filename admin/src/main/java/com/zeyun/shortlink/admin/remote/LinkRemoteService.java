@@ -46,5 +46,17 @@ public interface LinkRemoteService {
 		});
 	}
 
-
+	/**
+	 * 查询分组短链接数量
+	 *
+	 * @param requestParam 查询分组短链接数量请求参数
+	 * @return 查询分组短链接数量响应
+	 */
+	default Result<List<LinkGroupCountQueryRespDTO>> listGroupLinkCount(List<String> requestParam) {
+		Map<String, Object> requestMap = new HashMap<>();
+		requestMap.put("requestParam", requestParam);
+		String resultPageStr = HttpUtil.get("http://127.0.0.1:8001/api/short-link/v1/count", requestMap);
+		return JSON.parseObject(resultPageStr, new TypeReference<Result<List<LinkGroupCountQueryRespDTO>>>() {
+		});
+	}
 }

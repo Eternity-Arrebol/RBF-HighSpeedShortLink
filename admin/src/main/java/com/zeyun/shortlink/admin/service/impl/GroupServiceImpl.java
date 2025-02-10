@@ -12,6 +12,8 @@ import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
 import com.zeyun.shortlink.admin.dto.req.GroupSortReqDTO;
 import com.zeyun.shortlink.admin.dto.req.GroupUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.GroupQueryRespDTO;
+import com.zeyun.shortlink.admin.dto.resp.LinkGroupCountQueryRespDTO;
+import com.zeyun.shortlink.admin.remote.LinkRemoteService;
 import com.zeyun.shortlink.admin.service.GroupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 短链接分组接口实现层
@@ -27,6 +31,12 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implements GroupService {
+
+	/**
+	 * 后续重构为spring cloud
+	 */
+	LinkRemoteService linkRemoteService = new LinkRemoteService() {
+	};
 
 	@Override
 	public void saveGroup(GroupSaveReqDTO requestParam) {
@@ -48,12 +58,28 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 
 	@Override
 	public List<GroupQueryRespDTO> listGroup() {
+		System.out.println("------" + UserContext.getUsername());
 		LambdaQueryWrapper<GroupDO> queryWrapper = new LambdaQueryWrapper<GroupDO>()
 				.eq(GroupDO::getUsername, UserContext.getUsername())
-				.orderByDesc(GroupDO::getSortOrder, GroupDO::getUpdateTime)
-				.eq(GroupDO::getDelFlag, 0);
-		List<GroupDO> groupDOS = baseMapper.selectList(queryWrapper);
-		return BeanUtil.copyToList(groupDOS, GroupQueryRespDTO.class);
+				.eq(GroupDO::getDelFlag, 0)
+				.orderByDesc(GroupDO::getSortOrder, GroupDO::getUpdateTime);
+		List<GroupDO> groups = baseMapper.selectList(queryWrapper);
+		// 查询分组下的数量
+		List<LinkGroupCountQueryRespDTO> listGroupCount =
+				linkRemoteService.listGroupLinkCount(groups.stream().map(GroupDO::getGid).toList()).getData();
+
+		Map<String, Integer> groupCountMap = listGroupCount.stream()
+				.collect(Collectors.toMap(LinkGroupCountQueryRespDTO::getGid, LinkGroupCountQueryRespDTO::getCount));
+
+		// 转换并设置linkCount
+		List<GroupQueryRespDTO> groupQueryRespDTOList = groups.stream()
+				.map(group -> {
+					GroupQueryRespDTO respDTO = BeanUtil.copyProperties(group, GroupQueryRespDTO.class);
+					respDTO.setLinkCount(groupCountMap.getOrDefault(group.getGid(), 0));
+					return respDTO;
+				})
+				.collect(Collectors.toList());
+		return groupQueryRespDTOList;
 	}
 
 	@Override

@@ -2,7 +2,7 @@ package com.zeyun.shortlink.admin.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.zeyun.shortlink.admin.common.convention.result.Result;
-import com.zeyun.shortlink.admin.remote.dto.LinkRemoteService;
+import com.zeyun.shortlink.admin.remote.LinkRemoteService;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
