@@ -10,11 +10,13 @@ import com.zeyun.shortlink.admin.common.convention.exception.ClientException;
 import com.zeyun.shortlink.admin.common.enums.UserErrorCodeEnum;
 import com.zeyun.shortlink.admin.dao.entity.UserDO;
 import com.zeyun.shortlink.admin.dao.mapper.UserMapper;
+import com.zeyun.shortlink.admin.dto.req.GroupSaveReqDTO;
 import com.zeyun.shortlink.admin.dto.req.UserLoginReqDTO;
 import com.zeyun.shortlink.admin.dto.req.UserRegisterReqDTO;
 import com.zeyun.shortlink.admin.dto.req.UserUpdateReqDTO;
 import com.zeyun.shortlink.admin.dto.resp.UserLoginRespDTO;
 import com.zeyun.shortlink.admin.dto.resp.UserRespDTO;
+import com.zeyun.shortlink.admin.service.GroupService;
 import com.zeyun.shortlink.admin.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +46,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 	private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
 	private final RedissonClient redissonClient;
 	private final StringRedisTemplate redisTemplate;
+	private final GroupService groupService;
 
 	@Override
 	public UserRespDTO getUserByUsername(String username) {
@@ -83,12 +86,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 			boolean isSuccess = save(userDO);
 			if (!isSuccess) throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);
 			userRegisterCachePenetrationBloomFilter.add(requestParam.getUsername());
+			// 设置有一个默认分组
+			groupService.saveGroup(new GroupSaveReqDTO("默认分组"));
 		} catch (Exception e) {
 			log.error("捕获了异常:{}", e.getMessage());
 			throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);
 		} finally {
 			if (lock.isHeldByCurrentThread()) lock.unlock();
 		}
+
 	}
 
 	@Override
