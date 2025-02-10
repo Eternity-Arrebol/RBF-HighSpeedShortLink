@@ -23,8 +23,10 @@ public class UserTransmitFilter implements Filter {
 
 	private final StringRedisTemplate stringRedisTemplate;
 
-	private static final List<String> ignoreUrls = List.of("/api/short-link/admin/v1/user/login", "/api/short-link/admin" +
-			"/v1/user/has-username");
+	private static final List<String> ignoreUrls = List.of(
+			"/api/short-link/admin/v1/user/login",
+			"/api/short-link/admin/v1/user/has-username",
+			"/api/short-link/admin/v1/user/register");
 
 	@Override
 	public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
@@ -33,30 +35,28 @@ public class UserTransmitFilter implements Filter {
 		String requestURI = httpServletRequest.getRequestURI();
 		if (!ignoreUrls.contains(requestURI)) {
 
-			String method = httpServletRequest.getMethod();
-			if (!(Objects.equals(requestURI, "/api/short-link/v1/user")) && Objects.equals("POST", method)) {
-				String username = httpServletRequest.getHeader("username");
-				String token = httpServletRequest.getHeader("token");
+			// 排除restful语法中注册用户
+			String username = httpServletRequest.getHeader("username");
+			String token = httpServletRequest.getHeader("token");
 
-				if (StrUtil.isAllBlank(username, token)) {
-					throw new ClientException(USER_TOKEN_FAIL);
-				}
-
-				// 校验token
-				String redisToken =
-						Objects.requireNonNull(stringRedisTemplate.opsForHash().get(LOCK_USER_LOGIN_KEY + username,
-								"token"
-						)).toString();
-				if (Objects.equals(redisToken, token)) {
-					Object userInfoJsonStr =
-							Objects.requireNonNull(stringRedisTemplate.opsForHash().get(LOCK_USER_LOGIN_KEY + username,
-									"user"));
-
-					UserInfoDTO userInfoDTO = JSON.parseObject(userInfoJsonStr.toString(), UserInfoDTO.class);
-					UserContext.setUser(userInfoDTO);
-				} else throw new ClientException(USER_TOKEN_FAIL);
-
+			if (StrUtil.isAllBlank(username, token)) {
+				throw new ClientException(USER_TOKEN_FAIL);
 			}
+
+			// 校验token
+			String redisToken =
+					Objects.requireNonNull(stringRedisTemplate.opsForHash().get(LOCK_USER_LOGIN_KEY + username,
+							"token"
+					)).toString();
+			if (Objects.equals(redisToken, token)) {
+				Object userInfoJsonStr =
+						Objects.requireNonNull(stringRedisTemplate.opsForHash().get(LOCK_USER_LOGIN_KEY + username,
+								"user"));
+
+				UserInfoDTO userInfoDTO = JSON.parseObject(userInfoJsonStr.toString(), UserInfoDTO.class);
+				UserContext.setUser(userInfoDTO);
+			} else throw new ClientException(USER_TOKEN_FAIL);
+
 		}
 		try {
 			filterChain.doFilter(servletRequest, servletResponse);

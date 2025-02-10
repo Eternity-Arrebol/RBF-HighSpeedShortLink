@@ -49,7 +49,7 @@ public class UserController {
 	/**
 	 * 注册用户
 	 */
-	@PostMapping("/api/short-link/admin/v1/user")
+	@PostMapping("/api/short-link/admin/v1/user/register")
 	public Result<Void> register(@RequestBody UserRegisterReqDTO requestParam) {
 		userService.register(requestParam);
 		return Results.success();
