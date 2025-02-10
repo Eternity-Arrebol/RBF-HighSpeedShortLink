@@ -23,9 +23,8 @@ public class UserTransmitFilter implements Filter {
 
 	private final StringRedisTemplate stringRedisTemplate;
 
-	private static final List<String> ignoreUrls = List.of("/api/short-link/v1/user/login", "/api/short-link/admin" +
-			"/v1" +
-			"/user/has-username");
+	private static final List<String> ignoreUrls = List.of("/api/short-link/admin/v1/user/login", "/api/short-link/admin" +
+			"/v1/user/has-username");
 
 	@Override
 	public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
