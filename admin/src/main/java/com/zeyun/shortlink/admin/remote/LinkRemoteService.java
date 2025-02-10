@@ -1,15 +1,17 @@
-package com.zeyun.shortlink.admin.remote.dto;
+package com.zeyun.shortlink.admin.remote;
 
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.zeyun.shortlink.admin.common.convention.result.Result;
+import com.zeyun.shortlink.admin.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public interface LinkRemoteService {
