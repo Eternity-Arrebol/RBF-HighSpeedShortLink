@@ -3,18 +3,23 @@ package com.zeyun.shortlink.project.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
+import com.zeyun.shortlink.project.common.enums.ValiDateTypeEnum;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
 import com.zeyun.shortlink.project.dao.mapper.LinkMapper;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
+import com.zeyun.shortlink.project.dto.req.LinkUpdateReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
@@ -23,6 +28,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 短链接接口实现层
@@ -60,7 +66,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	@Override
 	public IPage<LinkCreateRespDTO> pageShortLink(LinkPageReqDTO requestParam) {
-			LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
 				.eq(LinkDO::getGid, requestParam.getGid())
 				.eq(LinkDO::getDelFlag, 0)
 				.eq(LinkDO::getEnableStatus, 1)
@@ -77,8 +83,35 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.groupBy("gid")
 				.select("gid as gid", "count(*) as count")
 		;
-		List<Map<String,Object>> linkDOList = baseMapper.selectMaps(queryWrapper);
+		List<Map<String, Object>> linkDOList = baseMapper.selectMaps(queryWrapper);
 		return BeanUtil.copyToList(linkDOList, LinkGroupCountQueryRespDTO.class);
+	}
+
+	@Override
+	public void updateShortLink(LinkUpdateReqDTO requestParam) {
+		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+				.eq(LinkDO::getGid, requestParam.getGid())
+				.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
+				.eq(LinkDO::getDelFlag, 0)
+				.eq(LinkDO::getEnableStatus, 1);
+		LinkDO hasLinkDO = baseMapper.selectOne(queryWrapper);
+		if (hasLinkDO != null) {
+			if (Objects.equals(hasLinkDO.getGid(), requestParam.getGid())) {
+				LambdaUpdateWrapper<LinkDO> updateWrapper = new LambdaUpdateWrapper<LinkDO>()
+						.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
+						.eq(LinkDO::getGid, requestParam.getGid())
+						.eq(LinkDO::getDelFlag, 0)
+						.eq(LinkDO::getEnableStatus, 1)
+						.set(Objects.equals(requestParam.getValidDateType(), ValiDateTypeEnum.PERMANENT.getType()),
+								LinkDO::getValidDate, null);
+				LinkDO linkDO = BeanUtil.toBean(requestParam, LinkDO.class);
+				baseMapper.update(linkDO, updateWrapper);
+			} else {
+				// TODO: 2025/2/11 存在问题，在7. 功能扩展。- 第05节：短链接变更分组记录功能
+			}
+		}
+
+
 	}
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
