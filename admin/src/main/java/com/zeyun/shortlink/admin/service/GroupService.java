@@ -20,6 +20,8 @@ public interface GroupService extends IService<GroupDO> {
 	 */
 	void saveGroup(GroupSaveReqDTO requestParam);
 
+	void saveGroup(String username, GroupSaveReqDTO requestParam);
+
 	/**
 	 * 查询短链接分组列表
 	 *

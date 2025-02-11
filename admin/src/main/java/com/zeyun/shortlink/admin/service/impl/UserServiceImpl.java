@@ -87,7 +87,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 			if (!isSuccess) throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);
 			userRegisterCachePenetrationBloomFilter.add(requestParam.getUsername());
 			// 设置有一个默认分组
-			groupService.saveGroup(new GroupSaveReqDTO("默认分组"));
+			groupService.saveGroup(requestParam.getUsername(),new GroupSaveReqDTO("默认分组"));
 		} catch (Exception e) {
 			log.error("捕获了异常:{}", e.getMessage());
 			throw new ClientException(UserErrorCodeEnum.USER_SAVE_ERROR);

@@ -40,18 +40,23 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 
 	@Override
 	public void saveGroup(GroupSaveReqDTO requestParam) {
+		saveGroup(UserContext.getUsername(), requestParam);
+	}
+
+	@Override
+	public void saveGroup(String username, GroupSaveReqDTO requestParam) {
 		String gid;
 		do {
 			gid = RandomUtil.randomString(6);
 			// 不存在就跳出
-		} while (availableGid(gid));
+		} while (availableGid(username, gid));
 
 		// 生成6位随机数
 		GroupDO groupDO = GroupDO.builder()
 				.gid(gid)
 				.sortOrder(0) // 分组排序，默认0
 				.name(requestParam.getName())
-				.username(UserContext.getUsername())
+				.username(username)
 				.build();
 		baseMapper.insert(groupDO);
 	}
@@ -122,13 +127,14 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implemen
 	/**
 	 * 验证gid是否存在
 	 *
-	 * @param gid gid
-	 * @return true:存在 false:不存在
+	 * @param username 用户名
+	 * @param gid      分组id
+	 * @return true存在，false不存在
 	 */
-	private boolean availableGid(String gid) {
+	private boolean availableGid(String username, String gid) {
 		LambdaQueryWrapper<GroupDO> queryWrapper = new LambdaQueryWrapper<GroupDO>()
 				.eq(GroupDO::getGid, gid)
-				.eq(GroupDO::getUsername, UserContext.getUsername());
+				.eq(GroupDO::getUsername, username);
 		GroupDO hasGroup = baseMapper.selectOne(queryWrapper);
 		return hasGroup != null;
 	}
