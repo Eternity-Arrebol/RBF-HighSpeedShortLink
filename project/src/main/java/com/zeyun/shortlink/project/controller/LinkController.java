@@ -24,6 +24,13 @@ import java.util.List;
 public class LinkController {
 
 	private final LinkService linkService;
+
+	@GetMapping("/{short-url}")
+	public void redirect(@PathVariable("short-url") String shortUrl, ServletRequest request,
+						 ServletResponse response) {
+		linkService.redirect(shortUrl, request, response);
+	}
+
 	/**
 	 * 创建短链接
 	 */

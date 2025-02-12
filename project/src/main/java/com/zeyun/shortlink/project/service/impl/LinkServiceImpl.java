@@ -10,6 +10,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
 import com.zeyun.shortlink.project.common.enums.ValiDateTypeEnum;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
+import com.zeyun.shortlink.project.dao.entity.LinkGotoDO;
+import com.zeyun.shortlink.project.dao.mapper.LinkGotoMapper;
 import com.zeyun.shortlink.project.dao.mapper.LinkMapper;
 import com.zeyun.shortlink.project.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
@@ -20,11 +22,14 @@ import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -39,8 +44,10 @@ import java.util.Objects;
 public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements LinkService {
 
 	private final RBloomFilter<String> shortUrlCreateCachePenetrationBloomFilter;
+	private final LinkGotoMapper linkGotoMapper;
 
 	@Override
+	@Transactional
 	public LinkCreateRespDTO createShortLink(LinkCreateReqDTO requestParam) {
 		// 获取hash后的短链接
 		String shortLinkSuffix = generateSuffix(requestParam);
@@ -50,15 +57,20 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		linkDO.setFullShortUrl(fullShortUrl);
 		linkDO.setShortUri(shortLinkSuffix);
 		linkDO.setEnableStatus(1);
+		LinkGotoDO linkGotoDO = LinkGotoDO.builder()
+				.gid(requestParam.getGid())
+				.fullShortUrl(fullShortUrl)
+				.build();
 		try {
 			baseMapper.insert(linkDO);
+			linkGotoMapper.insert(linkGotoDO);
 		} catch (DuplicateKeyException e) {
 			log.error("短链接重复:{}", fullShortUrl);
 			throw new ServiceException("短链接重复");
 		}
 		shortUrlCreateCachePenetrationBloomFilter.add(fullShortUrl);
 		return LinkCreateRespDTO.builder()
-				.fullShortUrl(linkDO.getFullShortUrl())
+				.fullShortUrl(requestParam.getDomainProtocol() + linkDO.getFullShortUrl())
 				.originUrl(linkDO.getOriginUrl())
 				.gid(linkDO.getGid())
 				.build();
@@ -112,6 +124,31 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		}
 
 
+	}
+
+	@SneakyThrows
+	@Override
+	public void redirect(String shortUrl, ServletRequest request, ServletResponse response) {
+		String serverName = request.getServerName();
+		String fullShortUrl = serverName + "/" + shortUrl;
+
+		LambdaQueryWrapper<LinkGotoDO> linkGotoQueryWrapper = new LambdaQueryWrapper<LinkGotoDO>()
+				.eq(LinkGotoDO::getFullShortUrl, fullShortUrl);
+		LinkGotoDO linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper);
+		if (linkGotoDO == null) {
+			return;
+		}
+
+		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+				.eq(LinkDO::getGid, linkGotoDO.getGid())
+				.eq(LinkDO::getFullShortUrl, fullShortUrl)
+				.eq(LinkDO::getDelFlag, 0)
+				.eq(LinkDO::getEnableStatus, 1);
+
+		LinkDO linkDO = baseMapper.selectOne(queryWrapper);
+		if (linkDO != null) {
+			((HttpServletResponse) response).sendRedirect(linkDO.getOriginUrl());
+		}
 	}
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
