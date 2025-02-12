@@ -8,6 +8,7 @@ import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkUpdateReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
+import com.zeyun.shortlink.project.dto.resp.LinkPageRespDTO;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 
@@ -31,7 +32,7 @@ public interface LinkService extends IService<LinkDO> {
 	 * @param requestParam 请求参数
 	 * @return 分页数据
 	 */
-	IPage<LinkCreateRespDTO> pageShortLink(LinkPageReqDTO requestParam);
+	IPage<LinkPageRespDTO> pageShortLink(LinkPageReqDTO requestParam);
 
 	/**
 	 * 分组查询短链接数量

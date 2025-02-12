@@ -8,6 +8,7 @@ import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkUpdateReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
+import com.zeyun.shortlink.project.dto.resp.LinkPageRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
@@ -52,7 +53,7 @@ public class LinkController {
 	 * 分页查询短链接
 	 */
 	@GetMapping("/api/short-link/v1/page")
-	public Result<IPage<LinkCreateRespDTO>> pageShortLink(LinkPageReqDTO requestParam) {
+	public Result<IPage<LinkPageRespDTO>> pageShortLink(LinkPageReqDTO requestParam) {
 		return Results.success(linkService.pageShortLink(requestParam));
 	}
 

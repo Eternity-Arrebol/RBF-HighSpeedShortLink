@@ -9,6 +9,7 @@ import com.zeyun.shortlink.admin.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
+import com.zeyun.shortlink.admin.remote.dto.resp.LinkPageRespDTO;
 
 import java.util.HashMap;
 import java.util.List;
@@ -35,14 +36,14 @@ public interface LinkRemoteService {
 	 * @param requestParam 请求参数
 	 * @return 分页响应
 	 */
-	default Result<IPage<LinkCreateRespDTO>> pageShortLink(LinkPageReqDTO requestParam) {
+	default Result<IPage<LinkPageRespDTO>> pageShortLink(LinkPageReqDTO requestParam) {
 		Map<String, Object> requestMap = new HashMap<>();
 		requestMap.put("gid", requestParam.getGid());
 		requestMap.put("current", requestParam.getCurrent());
 		requestMap.put("size", requestParam.getSize());
 
 		String resultPageStr = HttpUtil.get("http://127.0.0.1:8001/api/short-link/v1/page", requestMap);
-		return JSON.parseObject(resultPageStr, new TypeReference<Result<IPage<LinkCreateRespDTO>>>() {
+		return JSON.parseObject(resultPageStr, new TypeReference<Result<IPage<LinkPageRespDTO>>>() {
 		});
 	}
 

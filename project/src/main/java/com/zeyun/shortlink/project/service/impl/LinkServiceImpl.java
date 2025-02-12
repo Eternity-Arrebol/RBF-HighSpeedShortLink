@@ -18,6 +18,7 @@ import com.zeyun.shortlink.project.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.project.dto.req.LinkUpdateReqDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
+import com.zeyun.shortlink.project.dto.resp.LinkPageRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
 import jakarta.servlet.ServletRequest;
@@ -70,21 +71,25 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		}
 		shortUrlCreateCachePenetrationBloomFilter.add(fullShortUrl);
 		return LinkCreateRespDTO.builder()
-				.fullShortUrl(requestParam.getDomainProtocol() + linkDO.getFullShortUrl())
+				.fullShortUrl("http://" + linkDO.getFullShortUrl())
 				.originUrl(linkDO.getOriginUrl())
 				.gid(linkDO.getGid())
 				.build();
 	}
 
 	@Override
-	public IPage<LinkCreateRespDTO> pageShortLink(LinkPageReqDTO requestParam) {
+	public IPage<LinkPageRespDTO> pageShortLink(LinkPageReqDTO requestParam) {
 		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
 				.eq(LinkDO::getGid, requestParam.getGid())
 				.eq(LinkDO::getDelFlag, 0)
 				.eq(LinkDO::getEnableStatus, 1)
 				.orderByDesc(LinkDO::getCreateTime);
 		IPage<LinkDO> resultPage = baseMapper.selectPage(requestParam, queryWrapper);
-		return resultPage.convert(item -> BeanUtil.toBean(item, LinkCreateRespDTO.class));
+		return resultPage.convert(item -> {
+			LinkPageRespDTO linkPageRespDTO = BeanUtil.toBean(item, LinkPageRespDTO.class);
+			linkPageRespDTO.setDomain("http://" + linkPageRespDTO.getDomain());
+			return linkPageRespDTO;
+		});
 	}
 
 	@Override

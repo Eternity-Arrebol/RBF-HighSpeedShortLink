@@ -6,6 +6,7 @@ import com.zeyun.shortlink.admin.remote.LinkRemoteService;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
+import com.zeyun.shortlink.admin.remote.dto.resp.LinkPageRespDTO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,7 +26,7 @@ public class LinkController {
 	 * 分页查询短链接
 	 */
 	@GetMapping("/api/short-link/admin/v1/page")
-	public Result<IPage<LinkCreateRespDTO>> pageShortLink(@RequestBody LinkPageReqDTO requestParam) {
+	public Result<IPage<LinkPageRespDTO>> pageShortLink(@RequestBody LinkPageReqDTO requestParam) {
 		return linkRemoteService.pageShortLink(requestParam);
 	}
 	/**
