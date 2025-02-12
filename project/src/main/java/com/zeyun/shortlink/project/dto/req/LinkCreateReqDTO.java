@@ -14,7 +14,7 @@ public class LinkCreateReqDTO {
 	/**
 	 * 协议
 	 */
-	private String domainProtocol;
+	// private String domainProtocol;
 
 	/**
 	 * 域名
