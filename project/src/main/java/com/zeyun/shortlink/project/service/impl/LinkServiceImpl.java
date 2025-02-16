@@ -1,12 +1,14 @@
 package com.zeyun.shortlink.project.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.zeyun.shortlink.project.common.constant.RedisKeyConstant;
 import com.zeyun.shortlink.project.common.convention.exception.ServiceException;
 import com.zeyun.shortlink.project.common.enums.ValiDateTypeEnum;
 import com.zeyun.shortlink.project.dao.entity.LinkDO;
@@ -28,7 +30,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +51,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	private final RBloomFilter<String> shortUrlCreateCachePenetrationBloomFilter;
 	private final LinkGotoMapper linkGotoMapper;
+	private final StringRedisTemplate stringRedisTemplate;
+	private final RedissonClient redissonClient;
 
 	@Override
 	@Transactional
@@ -136,24 +143,46 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	public void redirect(String shortUrl, ServletRequest request, ServletResponse response) {
 		String serverName = request.getServerName();
 		String fullShortUrl = serverName + "/" + shortUrl;
-
-		LambdaQueryWrapper<LinkGotoDO> linkGotoQueryWrapper = new LambdaQueryWrapper<LinkGotoDO>()
-				.eq(LinkGotoDO::getFullShortUrl, fullShortUrl);
-		LinkGotoDO linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper);
-		if (linkGotoDO == null) {
+		String originalLink = stringRedisTemplate.opsForValue().get(String.format(
+				RedisKeyConstant.GOTO_SHORT_LINK_KEY, fullShortUrl));
+		if (StrUtil.isNotBlank(originalLink)) {
+			((HttpServletResponse) response).sendRedirect(originalLink);
 			return;
 		}
+		RLock lock = redissonClient.getLock(String.format(RedisKeyConstant.LOCK_GOTO_SHORT_LINK_KEY,
+				fullShortUrl));
+		lock.lock();
+		try {
+			// 双重判断锁
+			originalLink = stringRedisTemplate.opsForValue().get(String.format(
+					RedisKeyConstant.GOTO_SHORT_LINK_KEY, fullShortUrl));
+			if (StrUtil.isNotBlank(originalLink)) {
+				((HttpServletResponse) response).sendRedirect(originalLink);
+				return;
+			}
+			LambdaQueryWrapper<LinkGotoDO> linkGotoQueryWrapper = new LambdaQueryWrapper<LinkGotoDO>()
+					.eq(LinkGotoDO::getFullShortUrl, fullShortUrl);
+			LinkGotoDO linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper);
+			if (linkGotoDO == null) {
+				// 严格来说需要进行封控
+				return;
+			}
+			LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
+					.eq(LinkDO::getGid, linkGotoDO.getGid())
+					.eq(LinkDO::getFullShortUrl, fullShortUrl)
+					.eq(LinkDO::getDelFlag, 0)
+					.eq(LinkDO::getEnableStatus, 1);
 
-		LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
-				.eq(LinkDO::getGid, linkGotoDO.getGid())
-				.eq(LinkDO::getFullShortUrl, fullShortUrl)
-				.eq(LinkDO::getDelFlag, 0)
-				.eq(LinkDO::getEnableStatus, 1);
-
-		LinkDO linkDO = baseMapper.selectOne(queryWrapper);
-		if (linkDO != null) {
-			((HttpServletResponse) response).sendRedirect(linkDO.getOriginUrl());
+			LinkDO linkDO = baseMapper.selectOne(queryWrapper);
+			if (linkDO != null) {
+				stringRedisTemplate.opsForValue().set(String.format(RedisKeyConstant.GOTO_SHORT_LINK_KEY,
+						fullShortUrl), linkDO.getOriginUrl());
+				((HttpServletResponse) response).sendRedirect(linkDO.getOriginUrl());
+			}
+		} finally {
+			lock.unlock();
 		}
+
 	}
 
 	private String generateSuffix(LinkCreateReqDTO requestParam) {
