@@ -23,6 +23,7 @@ import com.zeyun.shortlink.project.dto.resp.LinkGroupCountQueryRespDTO;
 import com.zeyun.shortlink.project.dto.resp.LinkPageRespDTO;
 import com.zeyun.shortlink.project.service.LinkService;
 import com.zeyun.shortlink.project.toolkit.HashUtil;
+import com.zeyun.shortlink.project.toolkit.LinkUtil;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletResponse;
@@ -77,6 +78,13 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			log.error("短链接重复:{}", fullShortUrl);
 			throw new ServiceException("短链接重复");
 		}
+		// TODO: 2025/2/17 前缀有问题
+		// 缓存预热
+		stringRedisTemplate.opsForValue().set(
+				fullShortUrl,
+				requestParam.getOriginUrl(),
+				LinkUtil.getLinkCacheValidDate(requestParam.getValidDate()),
+				TimeUnit.MILLISECONDS);
 		shortUrlCreateCachePenetrationBloomFilter.add(fullShortUrl);
 		return LinkCreateRespDTO.builder()
 				.fullShortUrl("http://" + linkDO.getFullShortUrl())
@@ -178,7 +186,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			if (linkGotoDO == null) {
 				// 严格来说需要进行封控
 				stringRedisTemplate.opsForValue()
-						.set(String.format(RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),"-",30, TimeUnit.SECONDS);
+						.set(String.format(RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl), "-", 30,
+								TimeUnit.SECONDS);
 				return;
 			}
 			LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
