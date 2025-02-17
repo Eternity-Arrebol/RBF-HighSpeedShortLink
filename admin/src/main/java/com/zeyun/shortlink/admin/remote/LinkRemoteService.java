@@ -16,6 +16,13 @@ import java.util.List;
 import java.util.Map;
 
 public interface LinkRemoteService {
+	/**
+	 * 修改短链接
+	 *
+	 * @param requestParam 修改短链接请求参数
+	 */
+	// @PostMapping("/api/short-link/v1/update")
+	// void updateShortLink(@RequestBody LinkUpdateReqDTO requestParam);
 
 	/**
 	 * 创建短链接
@@ -60,4 +67,7 @@ public interface LinkRemoteService {
 		return JSON.parseObject(resultPageStr, new TypeReference<Result<List<LinkGroupCountQueryRespDTO>>>() {
 		});
 	}
+
+
+
 }
