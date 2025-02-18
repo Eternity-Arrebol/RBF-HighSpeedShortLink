@@ -160,12 +160,14 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		}
 		// 布隆过滤器判断
 		if (!shortUrlCreateCachePenetrationBloomFilter.contains(fullShortUrl)) {
+			((HttpServletResponse) response).sendRedirect("/page/notfound");
 			return;
 		}
 		String gotoIsNullShortLink =
 				stringRedisTemplate.opsForValue()
 						.get(String.format(RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl));
 		if (StrUtil.isNotBlank(gotoIsNullShortLink)) {
+			((HttpServletResponse) response).sendRedirect("/page/notfound");
 			return;
 		}
 
@@ -188,6 +190,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				stringRedisTemplate.opsForValue()
 						.set(String.format(RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl), "-", 30,
 								TimeUnit.SECONDS);
+				((HttpServletResponse) response).sendRedirect("/page/notfound");
 				return;
 			}
 			LambdaQueryWrapper<LinkDO> queryWrapper = new LambdaQueryWrapper<LinkDO>()
@@ -202,6 +205,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 					stringRedisTemplate.opsForValue()
 							.set(String.format(RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl), "-", 30,
 									TimeUnit.SECONDS);
+					((HttpServletResponse) response).sendRedirect("/page/notfound");
 					return;
 				}
 				stringRedisTemplate.opsForValue().set(
