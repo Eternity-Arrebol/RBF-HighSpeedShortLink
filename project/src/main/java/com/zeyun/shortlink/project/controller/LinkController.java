@@ -26,6 +26,9 @@ public class LinkController {
 
 	private final LinkService linkService;
 
+	/**
+	 * 短链接跳转原始链接
+	 */
 	@GetMapping("/{short-url}")
 	public void redirect(@PathVariable("short-url") String shortUrl, ServletRequest request,
 						 ServletResponse response) {
