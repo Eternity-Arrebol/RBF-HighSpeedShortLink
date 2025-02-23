@@ -10,6 +10,7 @@ import com.zeyun.shortlink.admin.remote.dto.req.LinkCreateReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.req.LinkPageReqDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkCreateRespDTO;
 import com.zeyun.shortlink.admin.remote.dto.resp.LinkPageRespDTO;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.HashMap;
 import java.util.List;
@@ -68,6 +69,17 @@ public interface LinkRemoteService {
 		});
 	}
 
+	/**
+	 * 获取URL标题
+	 *
+	 * @param url 网站URL
+	 * @return 标题
+	 */
+	default Result<String> getUrlTitle(@RequestParam("url") String url) {
+		String resultStr = HttpUtil.get("http://127.0.0.1:8001/api/short-link/v1/title?url=" + url);
+		return JSON.parseObject(resultStr, new TypeReference<>() {
+		});
+	}
 
 
 }
