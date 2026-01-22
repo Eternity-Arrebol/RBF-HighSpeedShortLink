@@ -42,6 +42,7 @@ CREATE TABLE `t_link`
 
     `valid_date_type` tinyint(1)                                     DEFAULT NULL COMMENT '有效期类型 0：永久 1：自定义',
     `valid_date`      datetime                                       DEFAULT NULL COMMENT '失效时间',
+    `describe`        varchar(128)                                   DEFAULT NULL COMMENT '描述',
 
     `create_time`     datetime                                       DEFAULT NULL COMMENT '访问时间',
     `update_time`     datetime                                       DEFAULT NULL COMMENT '修改时间',

@@ -70,4 +70,9 @@ public class LinkDO extends BaseDO {
 	 * 失效时间
 	 */
 	private LocalDateTime validDate;
+
+	/**
+	 * 描述
+	 */
+	private String describe;
 }
