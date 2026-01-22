@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.zeyun</groupId>
+        <artifactId>shortlink-module</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!--    业务层-->
+    <name>shortlink-services</name>
+    <artifactId>shortlink-services</artifactId>
+
+    <modules>
+        <module>shortlink-service-admin</module>
+    </modules>
+
+    <packaging>pom</packaging>
+
+    <dependencies>
+        <!--        导入模块-->
+        <dependency>
+            <groupId>com.zeyun</groupId>
+            <artifactId>shortlink-models</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zeyun</groupId>
+            <artifactId>shortlink-common</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <!--        导入业务层公共配置-->
+    </dependencies>
+
+</project>
