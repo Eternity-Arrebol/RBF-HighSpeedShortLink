@@ -27,14 +27,23 @@ public enum BaseErrorCode {
 
     SUCCESS("0_00_000", "success"),
 
-    /* ==================== 客户端异常（1_xxxx） ==================== */
-
-    PARAM_ERROR("1_00_001", "parameter error"),
-    REQUEST_METHOD_NOT_SUPPORTED("1_00_002", "request method not supported"),
-    REQUEST_TOO_FREQUENT("1_00_003", "request too frequent"),
+    /* ==================== 服务端异常（1_xxxx） ==================== */
+    UNKNOWN_SERVER_ERROR("1_00_000", "unknown server error"),
+    /* --------------------- 服务端 请求异常（1_01xxx） --------------------- */
+    PARAM_ERROR("1_01_001", "parameter error"),
+    REQUEST_METHOD_NOT_SUPPORTED("1_01_002", "request method not supported"),
+    REQUEST_TOO_FREQUENT("1_01_003", "request too frequent"),
+    /* --------------------- 服务端 响应异常（1_02xxx） --------------------- */
+    RESPONSE_ERROR("1_02_001", "response error"),
+    RESPONSE_TIMEOUT("1_02_002", "response timeout"),
+    /* --------------------- 服务端 验证异常（1_03xxx） --------------------- */
+    USER_VERIFY_ERROR("1_03_001", "user verify error"),
+    USER_VERIFY_TIMEOUT("1_03_002", "user verify timeout"),
+    /* --------------------- 服务端 登录异常（1_04xxx） --------------------- */
+    USER_LOGIN_ERROR("2_04_001", "user login error"),
 
     /* ==================== 用户端异常（2_xxxx） ==================== */
-
+    UNKNOWN_CLIENT_ERROR("2_00_000", "unknown client error"),
     /* --------------------- 用户登录异常（2_01xxx） --------------------- */
     USER_NOT_LOGIN("2_01_001", "user not login"),
     USER_DISABLED("2_01_002", "user disabled"),
