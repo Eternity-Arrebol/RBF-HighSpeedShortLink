@@ -1,9 +1,9 @@
 package com.zeyun.admin.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.zeyun.admin.service.LinkService;
 import com.zeyun.model.dao.entity.LinkDO;
 import com.zeyun.model.dao.mapper.LinkMapper;
-import com.zeyun.admin.service.LinkService;
 import org.springframework.stereotype.Service;
 
 @Service
