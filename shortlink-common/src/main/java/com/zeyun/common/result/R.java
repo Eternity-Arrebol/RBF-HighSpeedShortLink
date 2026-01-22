@@ -3,13 +3,19 @@ package com.zeyun.common.result;
 import com.zeyun.common.result.errorcode.BaseErrorCode;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 /**
  * 通用接口返回对象
  *
  * @param <T> 返回数据类型
  */
 @Data
-public class R<T> {
+public class R<T> implements Serializable {
+
+	@Serial
+	private static final long serialVersionUID = 1L;
 
 	/**
 	 * 业务状态码（来源于 BaseErrorCode）
