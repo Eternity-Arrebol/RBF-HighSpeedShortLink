@@ -40,7 +40,9 @@ public enum BaseErrorCode {
 	USER_VERIFY_ERROR("1_03_001", "user verify error"),
 	USER_VERIFY_TIMEOUT("1_03_002", "user verify timeout"),
 	/* --------------------- 服务端 登录异常（1_04xxx） --------------------- */
-	USER_LOGIN_ERROR("2_04_001", "user login error"),
+	USER_LOGIN_ERROR("1_04_001", "user login error"),
+	/* --------------------- 服务端 业务异常（1_05xxx） --------------------- */
+	FREQUENT_GENERATE_LINKS("1_05_001", "frequent generate links"),
 
 	/* ==================== 用户端异常（2_xxxx） ==================== */
 	UNKNOWN_CLIENT_ERROR("2_00_000", "unknown client error"),
