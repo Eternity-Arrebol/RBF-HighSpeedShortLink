@@ -57,7 +57,9 @@ public class R<T> implements Serializable {
 		return new R<>(baseErrorCode, null);
 	}
 
-	public static <T> R<T> fail(BaseErrorCode baseErrorCode, T data) {
-		return new R<>(baseErrorCode, data);
+	public static <T> R<T> fail(BaseErrorCode baseErrorCode, String msg) {
+		R<T> r = new R<>(baseErrorCode, null);
+		r.setMsg(msg);
+		return r;
 	}
 }
