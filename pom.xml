@@ -35,6 +35,8 @@
         <redisson.version>3.27.2</redisson.version>
         <fastjson2.version>2.0.36</fastjson2.version>
         <shardingsphere.version>5.3.2</shardingsphere.version>
+        <!--        ===============分割===============        -->
+        <alibaba-thread-local.version>2.14.2</alibaba-thread-local.version>
     </properties>
 
     <dependencies>
@@ -85,6 +87,13 @@
                 <artifactId>hutool-all</artifactId>
                 <version>${hutool-all.version}</version>
             </dependency>
+            <!--            阿里巴巴TransmittableThreadLocal 线程池-->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>transmittable-thread-local</artifactId>
+                <version>${alibaba-thread-local.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
