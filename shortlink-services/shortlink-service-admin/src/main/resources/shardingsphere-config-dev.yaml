@@ -1,7 +1,5 @@
 # 数据源集合
 dataSources:
-  names:
-    - ds_0
   ds_0:
     dataSourceClassName: com.zaxxer.hikari.HikariDataSource
     driverClassName: com.mysql.cj.jdbc.Driver
