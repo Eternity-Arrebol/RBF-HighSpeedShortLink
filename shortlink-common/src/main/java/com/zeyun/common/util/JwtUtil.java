@@ -132,8 +132,4 @@ public class JwtUtil {
 		return entries.get("uid").toString();
 	}
 
-	public static void main(String[] args) {
-		String token = generateToken("2");
-		System.out.println(token);
-	}
 }
