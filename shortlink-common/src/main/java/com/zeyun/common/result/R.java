@@ -1,5 +1,6 @@
 package com.zeyun.common.result;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.zeyun.common.result.errorcode.BaseErrorCode;
 import lombok.Data;
 
@@ -12,6 +13,7 @@ import java.io.Serializable;
  * @param <T> 返回数据类型
  */
 @Data
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class R<T> implements Serializable {
 
 	@Serial
