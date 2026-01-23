@@ -9,17 +9,18 @@ import java.util.Date;
 
 @Slf4j
 @Component
-public class MPMetaObjectHandler implements MetaObjectHandler {
+public class MyMetaObjectHandler implements MetaObjectHandler {
 	@Override
 	public void insertFill(MetaObject metaObject) {
 		Date date = new Date();
-		this.strictInsertFill(metaObject, "createTime", Date.class, date);
-		this.strictInsertFill(metaObject, "updateTime", Date.class, date);
-		this.strictInsertFill(metaObject, "delFlag", Integer.class, 0);
+		strictInsertFill(metaObject, "createTime", Date.class, date);
+		strictInsertFill(metaObject, "updateTime", Date.class, date);
+		strictInsertFill(metaObject, "delFlag", () -> 0, Integer.class);
 	}
 
 	@Override
 	public void updateFill(MetaObject metaObject) {
-		this.setFieldValByName("updateTime", new Date(), metaObject);
+		strictUpdateFill(metaObject, "updateTime", Date::new, Date.class);
 	}
+
 }
