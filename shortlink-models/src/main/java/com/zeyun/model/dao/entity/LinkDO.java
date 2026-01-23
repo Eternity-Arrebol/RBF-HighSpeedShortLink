@@ -3,12 +3,13 @@ package com.zeyun.model.dao.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.zeyun.model.dao.BaseDO;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
 /**
  * 短链接核心表 DO
@@ -32,7 +33,7 @@ public class LinkDO extends BaseDO {
 	private Long userId;
 
 	/**
-	 * 短链接域名
+	 * 短链接域名 指定哪个域名生成短链接
 	 */
 	private String domain;
 
@@ -69,7 +70,8 @@ public class LinkDO extends BaseDO {
 	/**
 	 * 失效时间
 	 */
-	private LocalDateTime validDate;
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+	private Date validDate;
 
 	/**
 	 * 描述

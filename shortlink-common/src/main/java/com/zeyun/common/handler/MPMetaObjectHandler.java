@@ -5,22 +5,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
 @Slf4j
 @Component
 public class MPMetaObjectHandler implements MetaObjectHandler {
 	@Override
 	public void insertFill(MetaObject metaObject) {
-		LocalDateTime now = LocalDateTime.now();
-		this.strictInsertFill(metaObject, "createTime", LocalDateTime.class, now);
-		this.strictInsertFill(metaObject, "updateTime", LocalDateTime.class, now);
+		Date date = new Date();
+		this.strictInsertFill(metaObject, "createTime", Date.class, date);
+		this.strictInsertFill(metaObject, "updateTime", Date.class, date);
 		this.strictInsertFill(metaObject, "delFlag", Integer.class, 0);
 	}
 
 	@Override
 	public void updateFill(MetaObject metaObject) {
-		LocalDateTime now = LocalDateTime.now();
-		this.strictInsertFill(metaObject, "updateTime", LocalDateTime.class, now);
+		this.strictInsertFill(metaObject, "updateTime", Date.class, new Date());
 	}
 }
