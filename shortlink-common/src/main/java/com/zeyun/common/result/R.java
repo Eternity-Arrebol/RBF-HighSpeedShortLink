@@ -51,6 +51,10 @@ public class R<T> implements Serializable {
 		return new R<>(BaseErrorCode.SUCCESS, data);
 	}
 
+	public static <T> R<T> success(BaseErrorCode baseErrorCode) {
+		return new R<>(baseErrorCode, null);
+	}
+
 	/* ==================== 失败返回 ==================== */
 
 	public static <T> R<T> fail(BaseErrorCode baseErrorCode) {
