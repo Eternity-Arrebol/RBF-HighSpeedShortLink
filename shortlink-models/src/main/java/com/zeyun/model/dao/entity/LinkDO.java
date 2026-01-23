@@ -76,5 +76,5 @@ public class LinkDO extends BaseDO {
 	/**
 	 * 描述
 	 */
-	private String describe;
+	private String description;
 }

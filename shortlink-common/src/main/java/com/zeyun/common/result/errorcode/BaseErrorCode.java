@@ -43,6 +43,7 @@ public enum BaseErrorCode {
 	USER_LOGIN_ERROR("1_04_001", "user login error"),
 	/* --------------------- 服务端 业务异常（1_05xxx） --------------------- */
 	FREQUENT_GENERATE_LINKS("1_05_001", "frequent generate links"),
+	REPEAT_GENERATE_LINKS("1_05_002", "repeat generate links"),
 
 	/* ==================== 用户端异常（2_xxxx） ==================== */
 	UNKNOWN_CLIENT_ERROR("2_00_000", "unknown client error"),
