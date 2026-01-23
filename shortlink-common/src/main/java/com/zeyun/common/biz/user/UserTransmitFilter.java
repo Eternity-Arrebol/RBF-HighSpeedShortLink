@@ -20,7 +20,8 @@ import java.util.List;
  * 用户信息传输过滤器
  */
 @RequiredArgsConstructor
-public class UserTransmitFilter extends OncePerRequestFilter {
+public class UserTransmitFilter {
+// public class UserTransmitFilter extends OncePerRequestFilter {
 
 	private static final List<String> IGNORE_URI = List.of(
 			"/api/short-link/admin/v1/user/login",
@@ -28,11 +29,12 @@ public class UserTransmitFilter extends OncePerRequestFilter {
 	);
 	private final StringRedisTemplate stringRedisTemplate;
 
-	@SneakyThrows
-	@Override
-	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-		if (!IGNORE_URI.contains(request.getRequestURI())) {
-			try {
+	// @SneakyThrows
+	// @Override
+	/* protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+		try {
+			if (false) {
+			// if (!IGNORE_URI.contains(request.getRequestURI())) {
 				String authHeader = request.getHeader("Authorization");
 				if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
@@ -49,10 +51,10 @@ public class UserTransmitFilter extends OncePerRequestFilter {
 					}
 					UserContext.setUser(new UserInfo(userId, username));
 				}
-			} finally {
-				UserContext.clear();
 			}
+			filterChain.doFilter(request, response);
+		} finally {
+			UserContext.clear();
 		}
-		filterChain.doFilter(request, response);
-	}
+	} */
 }
