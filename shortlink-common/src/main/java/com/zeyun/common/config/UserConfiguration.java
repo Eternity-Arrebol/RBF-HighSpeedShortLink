@@ -15,12 +15,12 @@ public class UserConfiguration {
 	/**
 	 * 注册用户传递过滤器
 	 */
-	@Bean
+	/* @Bean
 	public FilterRegistrationBean<UserTransmitFilter> globalUserTransmitFilter(StringRedisTemplate stringRedisTemplate) {
 		FilterRegistrationBean<UserTransmitFilter> registration = new FilterRegistrationBean<>();
 		registration.setFilter(new UserTransmitFilter(stringRedisTemplate));
 		registration.addUrlPatterns("/*");
 		registration.setOrder(0);
 		return registration;
-	}
+	} */
 }
