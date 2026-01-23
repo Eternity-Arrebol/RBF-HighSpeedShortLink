@@ -10,6 +10,8 @@
     <option name="ignoredFiles">
       <set>
         <option value="$PROJECT_DIR$/shortlink-common/shortlink-common-mybatis-plus/pom.xml" />
+        <option value="$PROJECT_DIR$/shortlink-services/pom.xml" />
+        <option value="$PROJECT_DIR$/shortlink-services/shortlink-service-project/pom.xml" />
       </set>
     </option>
   </component>
