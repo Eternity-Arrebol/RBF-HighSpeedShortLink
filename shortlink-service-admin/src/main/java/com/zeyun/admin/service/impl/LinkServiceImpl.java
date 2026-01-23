@@ -2,6 +2,9 @@ package com.zeyun.admin.service.impl;
 
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.StrBuilder;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.admin.service.LinkService;
 import com.zeyun.common.biz.user.UserContext;
@@ -12,8 +15,10 @@ import com.zeyun.common.util.LinkUtil;
 import com.zeyun.model.dao.entity.LinkDO;
 import com.zeyun.model.dao.mapper.LinkMapper;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
+import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,10 +26,12 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
 import static com.zeyun.common.constant.RedisKeyConstant.GOTO_SHORT_LINK_KEY;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements LinkService {
@@ -77,6 +84,54 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		// 添加布隆过滤器
 		bloomFilter.add(fullShortUrl);
 		return ShortLinkCreateRespDTO.builder().fullShortUrl(fullShortUrl).originUrl(originUrl).build();
+	}
+
+	@Override
+	public void updateShortUrl(ShortLinkUpdateReqDTO requestParam) {
+		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
+				.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
+				.eq(LinkDO::getUserId, UserContext.getUserId());
+		LinkDO hasLinkDO = baseMapper.selectOne(queryWrapper);
+		if (hasLinkDO == null) {
+			throw new ServiceException(BaseErrorCode.NOT_EXIST_LINKS);
+		}
+		// 使用 LambdaUpdateWrapper 进行部分更新 (避免覆盖 clickNum 等统计字段)
+		LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
+				.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
+				.eq(LinkDO::getUserId, UserContext.getUserId())
+				.set(LinkDO::getOriginUrl, requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() : hasLinkDO.getOriginUrl())
+				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() : hasLinkDO.getDescription());
+		// 处理启用状态
+		Integer newEnableStatus = requestParam.getEnableStatus() != null ? requestParam.getEnableStatus() : hasLinkDO.getEnableStatus();
+		updateWrapper.set(LinkDO::getEnableStatus, newEnableStatus);
+		// 处理有效期逻辑
+		Integer newValidDateType = requestParam.getValidDateType() != null ? requestParam.getValidDateType() : hasLinkDO.getValidDateType();
+		Date newValidDate = requestParam.getValidDate() != null ? requestParam.getValidDate() : hasLinkDO.getValidDate();
+		// 0表示永久时，清空过期时间
+		if (Integer.valueOf(0).equals(newValidDateType)) {
+			newValidDate = null;
+		}
+		updateWrapper.set(LinkDO::getValidDateType, newValidDateType);
+		updateWrapper.set(LinkDO::getValidDate, newValidDate);
+		try {
+			baseMapper.update(LinkDO.builder().build(), updateWrapper);
+		} catch (Exception e) {
+			log.error("Update failed:{}", e.getMessage());
+			throw new ServiceException(BaseErrorCode.UNKNOWN_SERVER_ERROR);
+		}
+		// 同步更新 Redis 缓存
+		// 注意：缓存操作即使失败也不应阻断主业务流程，但在高可用要求场景下可能需要重试机制或记录
+		if (Integer.valueOf(1).equals(newEnableStatus)) {
+			// 禁用，删除缓存
+			stringRedisTemplate.delete(String.format(GOTO_SHORT_LINK_KEY, requestParam.getFullShortUrl()));
+		} else {
+			// 启用或未变，更新缓存
+			stringRedisTemplate.opsForValue().set(
+					String.format(GOTO_SHORT_LINK_KEY, requestParam.getFullShortUrl()),
+					requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() : hasLinkDO.getOriginUrl(),
+					LinkUtil.getLinkCacheValidTime(newValidDate), TimeUnit.MILLISECONDS
+			);
+		}
 	}
 
 	private String generateSuffix(ShortLinkCreateReqDTO requestParam) {

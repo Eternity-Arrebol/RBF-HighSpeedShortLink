@@ -2,13 +2,12 @@ package com.zeyun.admin.controller;
 
 import com.zeyun.admin.service.LinkService;
 import com.zeyun.common.result.R;
+import com.zeyun.common.result.errorcode.BaseErrorCode;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
+import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,4 +23,14 @@ public class LinkController {
 	public R<ShortLinkCreateRespDTO> createShortUrl(@RequestBody ShortLinkCreateReqDTO requestParam) {
 		return R.success(linkService.createShortUrl(requestParam));
 	}
+
+	/**
+	 * 修改短链接信息
+	 */
+	@PostMapping("/update")
+	public R<Void> updateShortUrl(@RequestBody ShortLinkUpdateReqDTO requestParam) {
+		linkService.updateShortUrl(requestParam);
+		return R.success(BaseErrorCode.SUCCESS_UPDATE);
+	}
+
 }

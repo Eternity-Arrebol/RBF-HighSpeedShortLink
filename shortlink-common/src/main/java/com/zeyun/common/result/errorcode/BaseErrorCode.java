@@ -24,8 +24,11 @@ import lombok.Getter;
 public enum BaseErrorCode {
 
 	/* ==================== 成功 ==================== */
-
 	SUCCESS("0_00_000", "success"),
+	SUCCESS_UPDATE("0_00_000", "success update"),
+	SUCCESS_DELETE("0_00_000", "success delete"),
+	SUCCESS_CREATE("0_00_000", "success create"),
+	SUCCESS_ACQUIRE("0_00_000", "success acquire"),
 
 	/* ==================== 服务端异常（1_xxxx） ==================== */
 	UNKNOWN_SERVER_ERROR("1_00_000", "unknown server error"),
@@ -44,6 +47,7 @@ public enum BaseErrorCode {
 	/* --------------------- 服务端 业务异常（1_05xxx） --------------------- */
 	FREQUENT_GENERATE_LINKS("1_05_001", "frequent generate links"),
 	REPEAT_GENERATE_LINKS("1_05_002", "repeat generate links"),
+	NOT_EXIST_LINKS("1_05_003", "links does not exist"),
 
 	/* ==================== 用户端异常（2_xxxx） ==================== */
 	UNKNOWN_CLIENT_ERROR("2_00_000", "unknown client error"),
