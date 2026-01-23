@@ -49,10 +49,10 @@ public class GlobalExceptionHandler {
 	/**
 	 * 业务异常（Service 层主动抛出）
 	 */
-	@ExceptionHandler(BusinessException.class)
+	@ExceptionHandler(ServiceException.class)
 	public R<Void> handleBusinessException(
 			HttpServletRequest request,
-			BusinessException ex) {
+			ServiceException ex) {
 
 		log.info(
 				"[BUSINESS_EXCEPTION] {} {} - {} [{}]",

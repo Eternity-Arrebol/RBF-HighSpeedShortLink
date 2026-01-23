@@ -7,16 +7,16 @@ import lombok.Getter;
  * 业务异常（可预期）
  */
 @Getter
-public class BusinessException extends RuntimeException {
+public class ServiceException extends RuntimeException {
 
     private final BaseErrorCode resultCode;
 
-    public BusinessException(BaseErrorCode resultCode) {
+    public ServiceException(BaseErrorCode resultCode) {
         super(resultCode.getMsg());
         this.resultCode = resultCode;
     }
 
-    public BusinessException(BaseErrorCode resultCode, String detailMessage) {
+    public ServiceException(BaseErrorCode resultCode, String detailMessage) {
         super(detailMessage);
         this.resultCode = resultCode;
     }
