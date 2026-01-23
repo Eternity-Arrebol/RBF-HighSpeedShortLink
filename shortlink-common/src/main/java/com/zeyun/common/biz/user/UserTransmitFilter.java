@@ -22,7 +22,6 @@ import java.util.List;
  */
 @Slf4j
 @RequiredArgsConstructor
-// public class UserTransmitFilter {
 public class UserTransmitFilter extends OncePerRequestFilter {
 
 	private static final List<String> IGNORE_URI = List.of(
@@ -35,18 +34,14 @@ public class UserTransmitFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
 		try {
-			if (true) {
-			// if (!IGNORE_URI.contains(request.getRequestURI())) {
-				String authHeader = request.getHeader("Authorization");
-				// if (authHeader != null && authHeader.startsWith("Bearer ")) {
-				if (true) {
-					String token = authHeader.substring(7);
+			if (!IGNORE_URI.contains(request.getRequestURI())) {
+				String token = request.getHeader("Authorization");
+				if (StrUtil.isNotBlank(token)) {
 					JSONObject entries = JwtUtil.parseToken(token);
 					// 从token中获取用户id
 					Long userId = entries.get("uid", Long.class);
 					String username = entries.get("username", String.class);
 					// 从redis中解析用户名
-					log.info("uid:{},username:{}", userId, username);
 					String redisKey = String.format(RedisKeyConstant.USER_LOGIN_KEY, userId);
 					String redisUsername = stringRedisTemplate.opsForValue().get(redisKey);
 					if (StrUtil.isNotBlank(redisUsername)) {
