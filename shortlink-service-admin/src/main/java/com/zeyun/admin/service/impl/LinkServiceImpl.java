@@ -23,6 +23,7 @@ import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Date;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import static com.zeyun.common.constant.RedisKeyConstant.*;
@@ -192,84 +195,111 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	@Override
 	public void redirect(String shortUri, HttpServletRequest request, HttpServletResponse response) throws IOException {
-		// ================= 1. 构建完整短链 =================
-		String scheme = request.getScheme(); //  http
-		String serverName = request.getServerName();
-
+		// 构建完整短链
+		String scheme = request.getScheme(); // http
+		String serverName = request.getServerName(); // www.example.com
 		int port = request.getServerPort();
 		String portPart = (port == 80 || port == 443) ? "" : ":" + port;
 		String fullShortUrl = scheme + "://" + serverName + portPart + "/" + shortUri;
-		// ================= 2. 先查缓存 =================
-		String originalUrl = getFromCache(fullShortUrl);
-		// 缓存无数据
-		if (originalUrl != null) {
-			recordStatsAsync(fullShortUrl, request);
-			response.sendRedirect(originalUrl);
+
+		// ==================== 2. L1缓存：热点数据快速返回 ====================
+		String cachedUrl = getCachedOriginalUrl(fullShortUrl);
+		if (cachedUrl != null) {
+			doRedirect(response, cachedUrl, fullShortUrl, request);
 			return;
 		}
 
-		// ================= 3. 布隆过滤器防穿透 =================
+		// ==================== 3. 布隆过滤器：防止缓存穿透 ====================
+		// 快速判断短链是否可能存在，避免无效请求打到DB
 		if (!bloomFilter.contains(fullShortUrl)) {
-			response.sendRedirect("/page/notfound");
+			log.warn("布隆过滤器拦截不存在的短链: {}", fullShortUrl);
+			redirectToNotFound(response);
 			return;
 		}
 
-		// ================= 4. 空值缓存防击穿 =================
-		if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl)))) {
-			response.sendRedirect("/page/notfound");
+		// ==================== 4. 空值缓存：防止恶意攻击 ====================
+		// 对于确认不存在的短链，缓存空值避免重复查询DB
+		if (isNullCacheExists(fullShortUrl)) {
+			log.debug("命中空值缓存: {}", fullShortUrl);
+			redirectToNotFound(response);
 			return;
 		}
 
-		// ================= 5. 加锁重建缓存 =================
+		// ==================== 5. 分布式锁：防止缓存击穿 ====================
+		// 热点key失效时，只允许一个线程查DB并重建缓存
 		RLock lock = redissonClient.getLock(String.format(LOCK_GOTO_SHORT_LINK_KEY, fullShortUrl));
-		lock.lock(5, TimeUnit.SECONDS);
 
 		try {
-			// 双检缓存
-			String cached = getFromCache(fullShortUrl);
-			if (cached != null) {
-				recordStatsAsync(fullShortUrl, request);
-				response.sendRedirect(cached);
+			// 尝试获取锁，最多等待3秒，锁10秒后自动释放
+			boolean acquired = lock.tryLock(3, 10, TimeUnit.SECONDS);
+
+			if (!acquired) {
+				// 未获取到锁，说明有其他线程在重建缓存
+				// 短暂等待后重试读缓存（避免所有线程都去DB查询）
+				log.debug("未获取到锁，等待其他线程重建缓存: {}", fullShortUrl);
+				Thread.sleep(100);
+
+				String retryCache = getCachedOriginalUrl(fullShortUrl);
+				if (retryCache != null) {
+					doRedirect(response, retryCache, fullShortUrl, request);
+					return;
+				}
+
+				// 仍未命中，直接查DB（降级策略）
+				log.warn("锁等待超时，降级直接查询DB: {}", fullShortUrl);
+			}
+
+			// ==================== 6. Double Check：避免重复查询 ====================
+			cachedUrl = getCachedOriginalUrl(fullShortUrl);
+			if (cachedUrl != null) {
+				doRedirect(response, cachedUrl, fullShortUrl, request);
 				return;
 			}
 
-			// 再查空值缓存
-			if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(String.format(GOTO_IS_NULL_SHORT_LINK_KEY,
-					fullShortUrl)))) {
-				response.sendRedirect("/page/notfound");
+			// 再次检查空值缓存
+			if (isNullCacheExists(fullShortUrl)) {
+				redirectToNotFound(response);
 				return;
 			}
 
-			// ================= 6. 查数据库 =================
-			LinkDO link = getValidShortLink(fullShortUrl);
-			if (link == null) {
-				stringRedisTemplate.opsForValue().set(
-						String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
-						"-",
-						30, TimeUnit.MINUTES
-				);
-				response.sendRedirect("/page/notfound");
+			// ==================== 7. 查询数据库 ====================
+			LambdaQueryWrapper<LinkDO> wrapper = Wrappers.lambdaQuery(LinkDO.class)
+					.eq(LinkDO::getFullShortUrl, fullShortUrl)
+					.eq(LinkDO::getDelFlag, 0)          // 未删除
+					.eq(LinkDO::getEnableStatus, 0);    // 已启用
+
+			LinkDO link = baseMapper.selectOne(wrapper);
+
+			// ==================== 8. 数据校验与缓存回写 ====================
+			if (!isLinkValid(link)) {
+				// 设置空值缓存，防止缓存穿透
+				cacheNullValue(fullShortUrl);
+				redirectToNotFound(response);
 				return;
 			}
 
-			// ================= 7. 回写缓存 =================
-			// 缓存原始链接
-			long ttl = LinkUtil.getLinkCacheValidTime(link.getValidDate());
-			stringRedisTemplate.opsForValue().set(
-					String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
-					link.getOriginUrl(),
-					ttl,
-					TimeUnit.MILLISECONDS
-			);
+			// ==================== 9. 回写缓存（带随机过期时间） ====================
+			String originalUrl = link.getOriginUrl();
+			cacheLinkWithRandomTTL(fullShortUrl, originalUrl, link.getValidDate());
 
-			// ================= 8. 统计（异步） =================
-			recordStatsAsync(fullShortUrl, request);
+			// ==================== 10. 执行重定向与异步统计 ====================
+			doRedirect(response, originalUrl, fullShortUrl, request);
 
-			response.sendRedirect(link.getOriginUrl());
-
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			log.error("获取分布式锁被中断: {}", fullShortUrl, e);
+			redirectToNotFound(response);
+		} catch (Exception e) {
+			log.error("短链接重定向异常: {}", fullShortUrl, e);
+			redirectToNotFound(response);
 		} finally {
-			if (lock.isHeldByCurrentThread()) {
-				lock.unlock();
+			// ==================== 11. 释放锁 ====================
+			try {
+				if (lock != null && lock.isHeldByCurrentThread()) {
+					lock.unlock();
+				}
+			} catch (Exception e) {
+				log.error("释放锁异常", e);
 			}
 		}
 	}
@@ -301,43 +331,149 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	/**
-	 * 从缓存中获取原始链接
-	 *
-	 * @param fullShortUrl 完整短链接
+	 * 从缓存获取原始URL
 	 */
-	private String getFromCache(String fullShortUrl) {
-		return stringRedisTemplate.opsForValue()
-				.get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
-	}
-
-	/**
-	 * 获取有效的短链接
-	 *
-	 * @param fullShortUrl 完整短链接
-	 */
-	private LinkDO getValidShortLink(String fullShortUrl) {
-		LambdaQueryWrapper<LinkDO> wrapper = Wrappers.lambdaQuery(LinkDO.class)
-				.eq(LinkDO::getFullShortUrl, fullShortUrl)
-				.eq(LinkDO::getDelFlag, 0)
-				.eq(LinkDO::getEnableStatus, 0);
-
-		LinkDO link = baseMapper.selectOne(wrapper);
-		if (link == null) return null;
-
-		if (link.getValidDate() != null && link.getValidDate().before(new Date())) {
+	private String getCachedOriginalUrl(String fullShortUrl) {
+		try {
+			return stringRedisTemplate.opsForValue()
+					.get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
+		} catch (Exception e) {
+			log.error("Redis查询异常: {}", fullShortUrl, e);
 			return null;
 		}
-		return link;
 	}
 
 	/**
-	 * 短链接访问统计
-	 *
-	 * @param fullShortUrl 完整短链接
-	 * @param request      HTTP 请求
+	 * 检查空值缓存是否存在
 	 */
-	public void recordStatsAsync(String fullShortUrl, HttpServletRequest request) {
-		// TODO 后续使用 MQ 消息队列异步消费
+	private boolean isNullCacheExists(String fullShortUrl) {
+		try {
+			return Boolean.TRUE.equals(stringRedisTemplate.hasKey(
+					String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl)));
+		} catch (Exception e) {
+			log.error("检查空值缓存异常: {}", fullShortUrl, e);
+			return false;
+		}
+	}
+
+	/**
+	 * 校验短链是否有效
+	 */
+	private boolean isLinkValid(LinkDO link) {
+		if (link == null) {
+			return false;
+		}
+
+		// 检查是否过期
+		Date validDate = link.getValidDate();
+		if (validDate != null && validDate.before(new Date())) {
+			log.info("短链已过期: {}, 过期时间: {}", link.getFullShortUrl(), validDate);
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * 缓存空值（防止缓存穿透）
+	 */
+	private void cacheNullValue(String fullShortUrl) {
+		try {
+			stringRedisTemplate.opsForValue().set(
+					String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
+					"-",
+					5, // 空值缓存时间（降低至5分钟，减少误判影响）
+					TimeUnit.MINUTES
+			);
+		} catch (Exception e) {
+			log.error("缓存空值失败: {}", fullShortUrl, e);
+		}
+	}
+
+	/**
+	 * 缓存短链（带随机TTL，防止缓存雪崩）
+	 */
+	private void cacheLinkWithRandomTTL(String fullShortUrl, String originalUrl, Date validDate) {
+		try {
+			// 计算基础过期时间
+			long baseTTL = LinkUtil.getLinkCacheValidTime(validDate);
+
+			// 添加随机时间（±10%），防止大量缓存同时失效
+			long randomOffset = (long) (baseTTL * 0.1 * Math.random());
+			long finalTTL = baseTTL + randomOffset;
+
+			stringRedisTemplate.opsForValue().set(
+					String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
+					originalUrl,
+					finalTTL,
+					TimeUnit.MILLISECONDS
+			);
+
+			log.debug("缓存短链成功: {}, TTL: {}ms", fullShortUrl, finalTTL);
+		} catch (Exception e) {
+			log.error("缓存短链失败: {}", fullShortUrl, e);
+		}
+	}
+
+	/**
+	 * 执行重定向并异步记录统计
+	 */
+	private void doRedirect(HttpServletResponse response, String originalUrl,
+							String fullShortUrl, HttpServletRequest request) throws IOException {
+		// 异步记录访问统计（不阻塞主流程）
+		recordStatsAsync(fullShortUrl, request);
+
+		// 执行302重定向
+		response.sendRedirect(originalUrl);
+	}
+
+	/**
+	 * 重定向到404页面
+	 */
+	private void redirectToNotFound(HttpServletResponse response) throws IOException {
+		response.sendRedirect("/page/notfound");
+	}
+
+	/**
+	 * 异步记录访问统计
+	 * <p>
+	 * 设计思路：
+	 * 1. 使用独立线程池，避免阻塞重定向主流程
+	 * 2. 异常捕获，确保统计失败不影响重定向
+	 * 3. 后续可升级为MQ实现，解耦统计逻辑
+	 */
+	@Resource
+	private ThreadPoolExecutor statsExecutor;
+
+	private void recordStatsAsync(String fullShortUrl, HttpServletRequest request) {
+		statsExecutor.execute(() -> {
+			// TODO: 实现具体统计逻辑
+			try {
+				// 提取统计信息
+				String ip = LinkUtil.getActualIp(request);
+				String userAgent = request.getHeader("User-Agent");
+				String referer = request.getHeader("Referer");
+
+				// 1. UV/PV统计（HyperLogLog）
+				// 2. 地域分析（IP解析）
+				// 3. 设备分析（User-Agent解析）
+				// 4. 来源分析（Referer）
+
+				log.info("记录访问统计: url={}, ip={}, ua={}", fullShortUrl, ip, userAgent);
+
+				// 示例：使用Redis HyperLogLog统计UV
+				String uvKey = "stats:uv:" + fullShortUrl + ":" + LocalDate.now();
+				// stringRedisTemplate.opsForHyperLogLog().add(uvKey, ip);
+
+				// 示例：使用Redis计数器统计PV
+				String pvKey = "stats:pv:" + fullShortUrl + ":" + LocalDate.now();
+				// stringRedisTemplate.opsForValue().increment(pvKey);
+
+			} catch (Exception e) {
+				// 统计失败不影响主流程，仅记录日志
+				log.error("记录访问统计失败: {}", fullShortUrl, e);
+			}
+		});
 	}
 
 }
