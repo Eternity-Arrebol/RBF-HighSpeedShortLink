@@ -2,6 +2,7 @@ package com.zeyun.model.dao;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
@@ -27,5 +28,6 @@ public class BaseDO {
 	 * 删除标识 0：未删除 1：已删除
 	 */
 	@TableField(fill = FieldFill.INSERT)
-	private int delFlag;
+	@TableLogic
+	private Integer delFlag;
 }

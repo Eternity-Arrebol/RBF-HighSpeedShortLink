@@ -170,8 +170,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			LambdaQueryWrapper<LinkAccessIpDO> deleteWrapper = Wrappers.lambdaQuery(LinkAccessIpDO.class)
 					.eq(LinkAccessIpDO::getFullShortUrl, fullShortUrl);
 			linkAccessIpMapper.delete(deleteWrapper);
-			// 删除数据库记录
-			baseMapper.deleteById(hasLinkDO.getId());
+			// 逻辑删除数据库记录
+			baseMapper.delete(queryWrapper);
 			// 删除缓存
 			stringRedisTemplate.delete(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
 		} finally {
