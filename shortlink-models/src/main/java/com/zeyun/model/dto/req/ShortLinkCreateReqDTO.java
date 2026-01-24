@@ -17,7 +17,7 @@ public class ShortLinkCreateReqDTO {
 	/**
 	 * 短链接域名
 	 */
-	private String domain;
+	// private String domain;
 
 	/**
 	 * 原始长链接

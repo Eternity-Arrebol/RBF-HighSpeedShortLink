@@ -67,7 +67,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.toString();
 		LinkDO linkDO = LinkDO.builder()
 				.userId(UserContext.getUserId())
-				.domain(requestParam.getDomain())
+				.domain(LinkUtil.extractDomain(requestParam.getOriginUrl()))
 				.shortUri(shortLinkSuffix)
 				.fullShortUrl(fullShortUrl)
 				.originUrl(originUrl)
@@ -111,6 +111,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.eq(LinkDO::getUserId, UserContext.getUserId())
 				.set(LinkDO::getOriginUrl, requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() :
 						hasLinkDO.getOriginUrl())
+				.set(LinkDO::getDomain, LinkUtil.extractDomain(requestParam.getOriginUrl()))
 				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() :
 						hasLinkDO.getDescription());
 		// 处理启用状态
@@ -132,7 +133,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			// 必须要插入对象，否则自动填充会失效
 			baseMapper.update(LinkDO.builder().build(), updateWrapper);
 		} catch (Exception e) {
-			log.error("Update failed:{}", e.getMessage());
 			throw new ServiceException(BaseErrorCode.UNKNOWN_SERVER_ERROR);
 		}
 		// 同步更新 Redis 缓存
@@ -185,7 +185,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
 				.eq(LinkDO::getUserId, UserContext.getUserId());
 		IPage<LinkDO> resultPage = baseMapper.selectPage(page, queryWrapper);
-		log.info("resultPage:{}", resultPage);
 		return resultPage.convert(each -> BeanUtil.toBean(each, ShortLinkListRespDTO.class));
 	}
 
