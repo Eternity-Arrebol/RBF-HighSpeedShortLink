@@ -1,17 +1,13 @@
 <script setup>
 import Left from './left/index.vue'
-import RightHeader from './right/header/index.vue'
 </script>
 
 <template>
   <el-container class="layout-container">
-    <el-aside :width="'228px'" class="layout-sidebar">
+    <el-aside width="260px" class="layout-sidebar">
       <Left />
     </el-aside>
-    <el-container>
-      <el-header class="layout-header">
-        <RightHeader />
-      </el-header>
+    <el-container class="main-container">
       <el-main class="layout-main">
         <router-view v-slot="{ Component }">
           <transition name="fade-transform" mode="out-in">
@@ -27,53 +23,49 @@ import RightHeader from './right/header/index.vue'
 .layout-container {
   height: 100vh;
   width: 100vw;
+  background: #f0f2f5;
 }
 
 .layout-sidebar {
-  background: linear-gradient(180deg, var(--sidebar-bg), var(--sidebar-bg-2));
-  color: var(--sidebar-text);
-  overflow: hidden;
-  box-shadow: 10px 0 30px rgba(2, 6, 23, 0.35);
+  background: linear-gradient(180deg, #1e293b, #0f172a);
+  color: #fff;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
   z-index: 10;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
-.layout-header {
-  height: var(--header-height);
-  line-height: var(--header-height);
-  padding: 0 18px;
-  margin: 14px 14px 0 14px;
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(2, 6, 23, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-sm);
-  z-index: 9;
+.main-container {
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at 0% 0%, #f1f5f9, #e2e8f0);
 }
 
 .layout-main {
-  padding: 14px;
+  padding: 20px;
   overflow: hidden;
+  height: 100vh;
 }
 
 .page-surface {
-  height: calc(100vh - var(--header-height) - 28px);
+  height: 100%;
   overflow: auto;
+  border-radius: 24px;
 }
 
 /* Transition animation */
 .fade-transform-enter-active,
 .fade-transform-leave-active {
-  transition: all 0.3s;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fade-transform-enter-from {
   opacity: 0;
-  transform: translateX(-30px);
+  transform: translateY(20px) scale(0.98);
 }
 
 .fade-transform-leave-to {
   opacity: 0;
-  transform: translateX(30px);
+  transform: translateY(-20px) scale(0.98);
 }
 </style>

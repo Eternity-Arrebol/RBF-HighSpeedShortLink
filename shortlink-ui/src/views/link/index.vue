@@ -1,370 +1,663 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { CopyDocument, Delete, Edit, Link, Plus, RefreshRight, Search } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { CopyDocument, Delete, Edit, Link, Plus, RefreshRight, Search, Connection, Warning } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 const tableData = ref([])
 const total = ref(0)
 const loading = ref(false)
 const queryParams = reactive({
-  pageNum: 1,
-  pageSize: 10
+    pageNum: 1,
+    pageSize: 10
 })
 
 const keyword = ref('')
 
+// Create / Edit Dialog
 const dialogVisible = ref(false)
 const dialogTitle = ref('创建短链接')
 const formRef = ref()
 const formData = reactive({
-  fullShortUrl: '',
-  originUrl: '',
-  description: '',
-  validDateType: 0,
-  validDate: null,
-  enableStatus: 0
+    fullShortUrl: '',
+    protocol: 'http://',
+    originUrl: '',
+    description: '',
+    validDateType: 0,
+    validDate: null,
+    enableStatus: 0
 })
 
+// Delete Dialog
+const deleteVisible = ref(false)
+const deleteTarget = ref(null)
+const deleteLoading = ref(false)
+
 const rules = {
-  originUrl: [{ required: true, message: '请输入原始链接', trigger: 'blur' }],
-  validDate: [
-    {
-      validator: (_rule, value, callback) => {
-        if (formData.validDateType === 1 && !value) {
-          callback(new Error('请选择失效时间'))
-          return
+    originUrl: [{ required: true, message: '请输入跳转链接', trigger: 'blur' }],
+    validDate: [
+        {
+            validator: (_rule, value, callback) => {
+                if (formData.validDateType === 1 && !value) {
+                    callback(new Error('请选择失效时间'))
+                    return
+                }
+                callback()
+            },
+            trigger: 'change'
         }
-        callback()
-      },
-      trigger: 'change'
-    }
-  ]
+    ]
 }
 
 const getList = async () => {
-  loading.value = true
-  try {
-    const res = await linkApi.getShortLinkPage(queryParams)
-    tableData.value = res?.records || []
-    total.value = res?.total || 0
-  } catch (error) {
-    console.error(error)
-  } finally {
-    loading.value = false
-  }
+    loading.value = true
+    try {
+        const res = await linkApi.getShortLinkPage(queryParams)
+        tableData.value = res?.records || []
+        total.value = res?.total || 0
+    } catch (error) {
+        console.error(error)
+    } finally {
+        loading.value = false
+    }
 }
 
 const handleSizeChange = (val) => {
-  queryParams.pageSize = val
-  getList()
+    queryParams.pageSize = val
+    getList()
 }
 const handleCurrentChange = (val) => {
-  queryParams.pageNum = val
-  getList()
+    queryParams.pageNum = val
+    getList()
 }
 
 const handleAdd = () => {
-  dialogTitle.value = '创建短链接'
-  dialogVisible.value = true
-  resetForm()
+    dialogTitle.value = '创建短链接'
+    dialogVisible.value = true
+    resetForm()
 }
 
 const handleEdit = (row) => {
-  dialogTitle.value = '编辑短链接'
-  dialogVisible.value = true
-  formData.fullShortUrl = row.fullShortUrl
-  formData.originUrl = row.originUrl
-  formData.description = row.description
-  formData.validDateType = row.validDateType
-  formData.validDate = row.validDate || null
-  formData.enableStatus = row.enableStatus
+    dialogTitle.value = '编辑短链接'
+    dialogVisible.value = true
+    formData.fullShortUrl = row.fullShortUrl
+
+    // Split protocol and path
+    const url = row.originUrl || ''
+    if (url.startsWith('https://')) {
+        formData.protocol = 'https://'
+        formData.originUrl = url.replace('https://', '')
+    } else if (url.startsWith('http://')) {
+        formData.protocol = 'http://'
+        formData.originUrl = url.replace('http://', '')
+    } else {
+        formData.protocol = 'http://'
+        formData.originUrl = url
+    }
+
+    formData.description = row.description
+    formData.validDateType = row.validDateType
+    formData.validDate = row.validDate || null
+    formData.enableStatus = row.enableStatus
 }
 
 const handleSubmit = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate(async (valid) => {
-    if (valid) {
-      try {
-        const payload = {
-          fullShortUrl: formData.fullShortUrl,
-          originUrl: formData.originUrl,
-          description: formData.description,
-          validDateType: formData.validDateType,
-          validDate: formData.validDateType === 1 ? formData.validDate : null,
-          enableStatus: formData.enableStatus
-        }
+    if (!formRef.value) return
+    await formRef.value.validate(async (valid) => {
+        if (valid) {
+            try {
+                const fullOriginUrl = formData.protocol + formData.originUrl
+                const payload = {
+                    fullShortUrl: formData.fullShortUrl,
+                    originUrl: fullOriginUrl,
+                    description: formData.description,
+                    validDateType: formData.validDateType,
+                    validDate: formData.validDateType === 1 ? formData.validDate : null,
+                    enableStatus: formData.enableStatus
+                }
 
-        if (formData.fullShortUrl) {
-          await linkApi.updateShortLink(payload)
-          ElMessage.success('更新成功')
-        } else {
-          const created = await linkApi.createShortLink(payload)
-          ElMessage.success('创建成功')
-          if (created?.fullShortUrl) {
-            await copyText(created.fullShortUrl)
-          }
+                if (formData.fullShortUrl) {
+                    await linkApi.updateShortLink(payload)
+                    ElMessage.success('更新成功')
+                } else {
+                    const created = await linkApi.createShortLink(payload)
+                    ElMessage.success('创建成功')
+                    if (created?.fullShortUrl) {
+                        await copyText(created.fullShortUrl)
+                    }
+                }
+                dialogVisible.value = false
+                getList()
+            } catch (error) {
+                console.error(error)
+            }
         }
-        dialogVisible.value = false
-        getList()
-      } catch (error) {
-        console.error(error)
-      }
-    }
-  })
+    })
 }
 
 const resetForm = () => {
-  formData.fullShortUrl = ''
-  formData.originUrl = ''
-  formData.description = ''
-  formData.validDateType = 0
-  formData.validDate = null
-  formData.enableStatus = 0
-  if (formRef.value) formRef.value.resetFields()
+    formData.fullShortUrl = ''
+    formData.protocol = 'http://'
+    formData.originUrl = ''
+    formData.description = ''
+    formData.validDateType = 0
+    formData.validDate = null
+    formData.enableStatus = 0
+    if (formRef.value) formRef.value.resetFields()
 }
 
-const handleDelete = (row) => {
-  ElMessageBox.confirm('确定删除该短链接吗？删除后无法恢复。', '删除确认', {
-    confirmButtonText: '删除',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
+// Delete Logic
+const handleDeleteClick = (row) => {
+    deleteTarget.value = row
+    deleteVisible.value = true
+}
+
+const confirmDelete = async () => {
+    if (!deleteTarget.value) return
+    deleteLoading.value = true
     try {
-      await linkApi.deleteShortLink(row.fullShortUrl)
-      ElMessage.success('删除成功')
-      getList()
+        await linkApi.deleteShortLink(deleteTarget.value.fullShortUrl)
+        ElMessage.success('删除成功')
+        deleteVisible.value = false
+        getList()
     } catch (error) {
-      console.error(error)
+        console.error(error)
+    } finally {
+        deleteLoading.value = false
     }
-  })
 }
 
 const refresh = () => {
-  getList()
+    getList()
 }
 
 const filteredData = computed(() => {
-  const k = keyword.value.trim().toLowerCase()
-  if (!k) return tableData.value
-  return tableData.value.filter((row) => {
-    return (
-      String(row.fullShortUrl || '').toLowerCase().includes(k) ||
-      String(row.originUrl || '').toLowerCase().includes(k) ||
-      String(row.description || '').toLowerCase().includes(k)
-    )
-  })
+    const k = keyword.value.trim().toLowerCase()
+    if (!k) return tableData.value
+    return tableData.value.filter((row) => {
+        return (
+            String(row.fullShortUrl || '').toLowerCase().includes(k) ||
+            String(row.originUrl || '').toLowerCase().includes(k) ||
+            String(row.description || '').toLowerCase().includes(k)
+        )
+    })
 })
 
 const copyText = async (text) => {
-  try {
-    await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制到剪贴板')
-  } catch {
-    ElMessage.warning('复制失败，请手动复制')
-  }
+    try {
+        await navigator.clipboard.writeText(text)
+        ElMessage.success('已复制到剪贴板')
+    } catch {
+        ElMessage.warning('复制失败，请手动复制')
+    }
+}
+
+const handlePaste = (event) => {
+    const text = event.clipboardData.getData('text')
+    if (text.startsWith('http://')) {
+        event.preventDefault()
+        formData.protocol = 'http://'
+        formData.originUrl = text.replace('http://', '')
+    } else if (text.startsWith('https://')) {
+        event.preventDefault()
+        formData.protocol = 'https://'
+        formData.originUrl = text.replace('https://', '')
+    }
+}
+
+const disabledDate = (time) => {
+    return time.getTime() < Date.now() - 8.64e7 // Disable dates before today
 }
 
 onMounted(() => {
-  getList()
+    getList()
 })
 </script>
 
 <template>
-  <div class="page">
-    <div class="top glass">
-      <div class="top-left">
-        <div class="title">短链接管理</div>
-        <div class="desc">创建、编辑、删除短链接，支持复制与跳转</div>
-      </div>
-      <div class="top-right">
-        <el-input v-model="keyword" placeholder="搜索：短链接 / 原始链接 / 描述" :prefix-icon="Search" clearable style="width: 320px" />
-        <el-button type="primary" :icon="Plus" @click="handleAdd">创建短链接</el-button>
-        <el-tooltip content="刷新" placement="top">
-          <el-button circle :icon="RefreshRight" @click="refresh" />
-        </el-tooltip>
-      </div>
-    </div>
-
-    <div class="table glass">
-      <el-table :data="filteredData" v-loading="loading" style="width: 100%" border>
-        <el-table-column label="短链接" min-width="260">
-          <template #default="scope">
-            <div class="short-cell">
-              <el-icon class="short-icon"><Link /></el-icon>
-              <a class="short-link" :href="scope.row.fullShortUrl" target="_blank">{{ scope.row.fullShortUrl }}</a>
-              <el-button link type="primary" :icon="CopyDocument" @click="copyText(scope.row.fullShortUrl)" />
+    <div class="page">
+        <el-config-provider :locale="zhCn">
+            <div class="top glass">
+                <div class="top-left">
+                    <div class="title">短链接管理</div>
+                    <div class="desc">创建、编辑、删除短链接，支持复制与跳转</div>
+                </div>
+                <div class="top-right">
+                    <el-input v-model="keyword" placeholder="搜索..." :prefix-icon="Search" clearable
+                        class="search-input" />
+                    <el-button type="primary" :icon="Plus" @click="handleAdd" class="create-btn">创建</el-button>
+                    <el-tooltip content="刷新" placement="top">
+                        <el-button circle :icon="RefreshRight" @click="refresh" />
+                    </el-tooltip>
+                </div>
             </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="originUrl" label="原始链接" min-width="320" show-overflow-tooltip />
-        <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="clickNum" label="点击" width="90" align="center">
-          <template #default="scope">
-            <el-tag type="info" effect="plain" round>{{ scope.row.clickNum || 0 }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.enableStatus === 0 ? 'success' : 'danger'" effect="dark">
-              {{ scope.row.enableStatus === 0 ? '启用' : '禁用' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="有效期" width="180" align="center">
-          <template #default="scope">
-            <span v-if="scope.row.validDateType === 0">永久</span>
-            <span v-else class="date">{{ scope.row.validDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" align="center" />
-        <el-table-column label="操作" width="160" fixed="right" align="center">
-          <template #default="scope">
-            <el-button type="primary" link :icon="Edit" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button type="danger" link :icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
 
-      <div class="pagination">
-        <el-pagination
-          v-model:current-page="queryParams.pageNum"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-          background
-        />
-      </div>
+            <div class="table glass">
+                <el-table :data="filteredData" v-loading="loading" style="width: 100%" border row-key="id"
+                    class="custom-table">
+                    <el-table-column label="短链接信息" min-width="280">
+                        <template #default="scope">
+                            <div class="info-cell">
+                                <div class="info-icon">
+                                    <el-avatar shape="square" :size="40"
+                                        src="https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a54940382568c9dpng.png" />
+                                </div>
+                                <div class="info-content">
+                                    <div class="info-title">{{ scope.row.description || '暂无描述' }}</div>
+                                    <div class="info-time">{{ scope.row.createTime }}</div>
+                                </div>
+                            </div>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="短链接网址" min-width="300">
+                        <template #default="scope">
+                            <div class="link-cell">
+                                <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
+                                    scope.row.fullShortUrl }}</a>
+                                <div class="origin-url">{{ scope.row.originUrl }}</div>
+                            </div>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="clickNum" label="点击" width="80" align="center">
+                        <template #default="scope">
+                            <span class="click-num">{{ scope.row.clickNum || 0 }}</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="状态" width="100" align="center">
+                        <template #default="scope">
+                            <el-tag :type="scope.row.enableStatus === 0 ? 'success' : 'danger'" effect="light" round>
+                                {{ scope.row.enableStatus === 0 ? '启用' : '禁用' }}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="有效期" width="160" align="center">
+                        <template #default="scope">
+                            <span v-if="scope.row.validDateType === 0" class="valid-forever">永久有效</span>
+                            <span v-else class="date">{{ scope.row.validDate }}</span>
+                        </template>
+                    </el-table-column>
+
+                    <el-table-column label="操作" width="100" fixed="right" align="center">
+                        <template #default="scope">
+                            <div class="action-cell">
+                                <el-tooltip content="编辑" placement="top">
+                                    <el-button type="primary" link :icon="Edit" @click="handleEdit(scope.row)" />
+                                </el-tooltip>
+                                <el-tooltip content="删除" placement="top">
+                                    <el-button type="danger" link :icon="Delete"
+                                        @click="handleDeleteClick(scope.row)" />
+                                </el-tooltip>
+                            </div>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+                <div class="pagination">
+                    <el-pagination v-model:current-page="queryParams.pageNum" v-model:page-size="queryParams.pageSize"
+                        :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="total"
+                        @size-change="handleSizeChange" @current-change="handleCurrentChange" background small />
+                </div>
+            </div>
+
+            <!-- Create / Edit Dialog -->
+            <el-dialog v-model="dialogVisible" :title="dialogTitle" width="680px" @close="resetForm" destroy-on-close
+                align-center class="gorgeous-dialog">
+                <el-form :model="formData" :rules="rules" ref="formRef" label-width="90px" class="dialog-form">
+                    <el-form-item label="跳转链接" prop="originUrl">
+                        <div class="url-input-group">
+                            <el-select v-model="formData.protocol" class="protocol-select" placeholder="协议">
+                                <el-option label="http://" value="http://" />
+                                <el-option label="https://" value="https://" />
+                            </el-select>
+                            <el-input v-model="formData.originUrl" placeholder="example.com/very/long/url"
+                                @paste="handlePaste" class="url-input" />
+                        </div>
+                    </el-form-item>
+                    <el-form-item label="描述" prop="description">
+                        <el-input v-model="formData.description" type="textarea" :rows="3" placeholder="请输入描述信息（最多50字）"
+                            maxlength="50" show-word-limit resize="none" />
+                    </el-form-item>
+                    <el-form-item label="有效期">
+                        <el-radio-group v-model="formData.validDateType" class="custom-radio">
+                            <el-radio :value="0">永久</el-radio>
+                            <el-radio :value="1">自定义</el-radio>
+                        </el-radio-group>
+                    </el-form-item>
+                    <el-form-item v-if="formData.validDateType === 1" label="失效时间" prop="validDate">
+                        <el-date-picker v-model="formData.validDate" type="datetime" placeholder="选择日期时间"
+                            value-format="YYYY-MM-DD HH:mm:ss" :disabled-date="disabledDate" style="width: 100%"
+                            popper-class="small-date-popper" />
+                    </el-form-item>
+                    <el-form-item v-if="formData.fullShortUrl" label="状态" prop="enableStatus">
+                        <el-switch v-model="formData.enableStatus" :active-value="0" :inactive-value="1"
+                            active-text="启用" inactive-text="禁用" inline-prompt
+                            style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949" />
+                    </el-form-item>
+                </el-form>
+                <template #footer>
+                    <div class="dialog-footer">
+                        <el-button @click="dialogVisible = false">取消</el-button>
+                        <el-button type="primary" @click="handleSubmit">确定</el-button>
+                    </div>
+                </template>
+            </el-dialog>
+
+            <!-- Delete Confirmation Dialog -->
+            <el-dialog v-model="deleteVisible" title="删除确认" width="400px" align-center class="delete-dialog"
+                :show-close="false">
+                <div class="delete-content">
+                    <div class="delete-icon">
+                        <el-icon>
+                            <Warning />
+                        </el-icon>
+                    </div>
+                    <div class="delete-text">
+                        <h3>确定要删除该短链接吗？</h3>
+                        <p>删除后无法恢复，且该链接将立即失效。</p>
+                    </div>
+                </div>
+                <template #footer>
+                    <div class="dialog-footer center">
+                        <el-button @click="deleteVisible = false" :disabled="deleteLoading">取消</el-button>
+                        <el-button type="danger" @click="confirmDelete" :loading="deleteLoading">确认删除</el-button>
+                    </div>
+                </template>
+            </el-dialog>
+        </el-config-provider>
     </div>
-
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="580px" @close="resetForm" destroy-on-close align-center>
-      <div class="dialog-tip">提示：永久短链不需要填写失效时间</div>
-      <el-form :model="formData" :rules="rules" ref="formRef" label-width="96px" class="dialog-form">
-        <el-form-item label="原始链接" prop="originUrl">
-          <el-input v-model="formData.originUrl" placeholder="https://example.com/very/long/url" type="textarea" :rows="2" />
-        </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="formData.description" placeholder="可选：便于管理" />
-        </el-form-item>
-        <el-form-item label="有效期">
-          <el-radio-group v-model="formData.validDateType">
-            <el-radio :value="0">永久</el-radio>
-            <el-radio :value="1">自定义</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="formData.validDateType === 1" label="失效时间" prop="validDate">
-          <el-date-picker
-            v-model="formData.validDate"
-            type="datetime"
-            placeholder="选择日期时间"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            style="width: 100%"
-          />
-        </el-form-item>
-        <el-form-item v-if="formData.fullShortUrl" label="状态" prop="enableStatus">
-          <el-switch
-            v-model="formData.enableStatus"
-            :active-value="0"
-            :inactive-value="1"
-            active-text="启用"
-            inactive-text="禁用"
-            inline-prompt
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
-      </template>
-    </el-dialog>
-  </div>
 </template>
 
 <style scoped lang="scss">
 .page {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .top {
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: var(--shadow-sm);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .top-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .title {
-  font-size: 16px;
-  font-weight: 900;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--app-text);
+    letter-spacing: -0.5px;
 }
 
 .desc {
-  font-size: 12px;
-  color: var(--app-text-3);
+    font-size: 0.8rem;
+    color: var(--app-text-3);
 }
 
 .top-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.search-input {
+    width: 280px;
+    transition: width 0.3s;
+
+    &:focus-within {
+        width: 320px;
+    }
 }
 
 .table {
-  flex: 1;
-  padding: 16px;
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
+    flex: 1;
+    padding: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .pagination {
-  margin-top: 14px;
-  display: flex;
-  justify-content: flex-end;
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
 }
 
-.short-cell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.info-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.short-icon {
-  color: var(--el-color-primary);
+.info-icon {
+    flex-shrink: 0;
 }
 
-.short-link {
-  color: var(--el-color-primary);
-  font-weight: 800;
+.info-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
 }
 
-.short-link:hover {
-  text-decoration: underline;
+.info-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--app-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.info-time {
+    font-size: 12px;
+    color: var(--app-text-3);
+}
+
+.link-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+}
+
+.short-url {
+    font-size: 13px;
+    color: var(--el-color-primary);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.origin-url {
+    font-size: 12px;
+    color: var(--app-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.click-num {
+    font-family: 'DIN Alternate', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--app-text);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin: 0 auto;
+
+    &.active {
+        background: #10b981;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+    }
+
+    &.inactive {
+        background: #ef4444;
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+    }
+}
+
+.valid-forever {
+    color: #10b981;
+    font-size: 12px;
+    font-weight: 500;
 }
 
 .date {
-  color: var(--app-text-3);
-  font-size: 12px;
+    color: var(--app-text-3);
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
 }
 
-.dialog-form {
-  padding-top: 6px;
+.action-cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
 }
 
-.dialog-tip {
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: var(--app-text-3);
+/* Dialog Styles */
+.url-input-group {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+}
+
+.protocol-select {
+    flex: 0 0 110px;
+    width: 110px;
+}
+
+.url-input {
+    flex: 1;
+}
+
+/* Delete Dialog Content */
+.delete-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 10px 0;
+    gap: 16px;
+}
+
+.delete-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fef2f2;
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+
+.delete-text h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.delete-text p {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+
+    &.center {
+        justify-content: center;
+    }
+}
+
+/* Custom Table Overrides */
+:deep(.el-table) {
+    border-radius: 12px;
+    overflow: hidden;
+    --el-table-header-bg-color: #f8fafc;
+    --el-table-row-hover-bg-color: #f1f5f9;
+}
+
+:deep(.el-table th.el-table__cell) {
+    font-weight: 600;
+    color: #475569;
+    height: 48px;
+}
+
+:deep(.el-table td.el-table__cell) {
+    padding: 12px 0;
+}
+
+/* Dialog Global Overrides */
+:deep(.gorgeous-dialog) {
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+    .el-dialog__header {
+        margin: 0;
+        padding: 20px 24px;
+        border-bottom: 1px solid #f1f5f9;
+
+        .el-dialog__title {
+            font-weight: 700;
+            font-size: 18px;
+        }
+    }
+
+    .el-dialog__body {
+        padding: 24px;
+    }
+
+    .el-dialog__footer {
+        padding: 16px 24px;
+        background: #f8fafc;
+        border-top: 1px solid #f1f5f9;
+    }
+}
+
+:deep(.delete-dialog) {
+    border-radius: 20px;
+
+    .el-dialog__header {
+        display: none;
+    }
+
+    .el-dialog__body {
+        padding: 32px 24px 24px;
+    }
 }
 </style>

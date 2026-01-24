@@ -71,7 +71,7 @@ request.interceptors.response.use((response) => {
 }, (error) => {
     // 超出 2xx 范围的状态码都会触发该函数。
     // 对响应错误做点什么
-    endLoading()
+    // endLoading()
     if (error.response && error.response.data) {
         const msg = error.response.data.msg || '请求失败'
         const code = error.response.data.code ? `（${error.response.data.code}）` : ''
