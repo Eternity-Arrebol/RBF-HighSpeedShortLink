@@ -71,7 +71,7 @@ const handleLogin = async () => {
                         resize="none" />
                 </div>
 
-                <el-button type="primary" size="large" class="submit-btn" :loading="loading" @click="handleLogin">
+                <el-button type="primary" size="large" class="submit-btn" @click="handleLogin">
                     进入系统
                     <el-icon class="el-icon--right">
                         <Right />

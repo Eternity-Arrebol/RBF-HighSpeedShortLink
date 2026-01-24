@@ -29,31 +29,29 @@ const clearToken = () => {
         <div class="sidebar-logo-container">
             <router-link to="/" class="sidebar-logo-link">
                 <div class="logo-icon">
-                    <el-icon><Link /></el-icon>
+                    <el-icon>
+                        <Link />
+                    </el-icon>
                 </div>
-                <h1 class="sidebar-title">SaaS ShortLink</h1>
+                <h1 class="sidebar-title">高性能短链系统</h1>
             </router-link>
         </div>
-        
+
         <el-scrollbar class="menu-scroll">
-            <el-menu
-                :default-active="route.path"
-                :router="true"
-                background-color="transparent"
-                text-color="rgba(255,255,255,0.72)"
-                active-text-color="#ffffff"
-                :unique-opened="false"
-                :collapse-transition="false"
-                mode="vertical"
-                class="el-menu-vertical"
-            >
+            <el-menu :default-active="route.path" :router="true" background-color="transparent"
+                text-color="rgba(255,255,255,0.72)" active-text-color="#ffffff" :unique-opened="false"
+                :collapse-transition="false" mode="vertical" class="el-menu-vertical">
                 <el-menu-item index="/dashboard">
-                    <el-icon><HomeFilled /></el-icon>
+                    <el-icon>
+                        <HomeFilled />
+                    </el-icon>
                     <span>概览</span>
                 </el-menu-item>
-                
+
                 <el-menu-item index="/links">
-                    <el-icon><Link /></el-icon>
+                    <el-icon>
+                        <Link />
+                    </el-icon>
                     <span>短链接管理</span>
                 </el-menu-item>
             </el-menu>
@@ -61,11 +59,15 @@ const clearToken = () => {
 
         <div class="user-profile">
             <div class="auth-status" :class="{ active: hasToken }">
-                <el-icon v-if="hasToken"><Key /></el-icon>
-                <el-icon v-else><CircleCloseFilled /></el-icon>
+                <el-icon v-if="hasToken">
+                    <Key />
+                </el-icon>
+                <el-icon v-else>
+                    <CircleCloseFilled />
+                </el-icon>
                 <span>{{ hasToken ? '已授权' : '未授权' }}</span>
             </div>
-            
+
             <el-dropdown trigger="click" placement="top" class="user-dropdown-trigger">
                 <div class="user-info">
                     <el-avatar :size="36" src="https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png" />
@@ -98,13 +100,13 @@ const clearToken = () => {
     display: flex;
     align-items: center;
     justify-content: center;
-    
+
     .sidebar-logo-link {
         display: flex;
         align-items: center;
         gap: 12px;
         text-decoration: none;
-        
+
         .logo-icon {
             width: 36px;
             height: 36px;
@@ -144,17 +146,17 @@ const clearToken = () => {
     margin: 8px 0;
     height: 48px;
     font-weight: 500;
-    
+
     &:hover {
         background: rgba(255, 255, 255, 0.1);
     }
-    
+
     &.is-active {
         background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         font-weight: 700;
     }
-    
+
     .el-icon {
         font-size: 18px;
     }
@@ -181,6 +183,7 @@ const clearToken = () => {
     color: rgba(255, 255, 255, 0.6);
     transition: all 0.3s;
     width: fit-content;
+
     &.active {
         background: rgba(103, 194, 58, 0.2);
         color: #67c23a;
@@ -202,22 +205,22 @@ const clearToken = () => {
     width: 100%;
     transition: all 0.3s;
     box-sizing: border-box;
-    
+
     &:hover {
         background: rgba(255, 255, 255, 0.1);
     }
-    
+
     .user-details {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        
+
         .username {
             color: #fff;
             font-size: 14px;
             font-weight: 600;
         }
-        
+
         .role {
             color: rgba(255, 255, 255, 0.5);
             font-size: 11px;

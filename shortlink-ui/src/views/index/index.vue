@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { DataAnalysis, Link, View, Mouse, Odometer, Monitor } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
 import * as echarts from 'echarts'
@@ -13,12 +14,12 @@ const pieChartRef = ref(null)
 const barChartRef = ref(null)
 
 const fetchStats = async () => {
-  loading.value = true
   try {
     const res = await linkApi.getShortLinkPage({ pageNum: 1, pageSize: 1 })
     totalLinks.value = res?.total || 0
-  } finally {
-    loading.value = false
+  } catch (error) {
+    console.error(error)
+    ElMessage.error('获取统计数据失败')
   }
 }
 

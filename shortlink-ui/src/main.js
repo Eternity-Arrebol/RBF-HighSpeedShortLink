@@ -6,10 +6,10 @@ import App from './App.vue'
 import router from './router'
 import "./styles/index.scss"
 //引入全局element-plus样式
-// import "element-plus/dist/index.css";
+import "element-plus/dist/index.css";
 
 // 导入icon图标
-// import * as ElementPlusIconsVue from "@element-plus/icons-vue";
+import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 
 // 暗黑模式
 // import 'element-plus/theme-chalk/dark/css-vars.css'

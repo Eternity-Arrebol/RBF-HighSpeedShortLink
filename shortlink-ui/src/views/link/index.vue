@@ -1,17 +1,44 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, onMounted, reactive, ref, h } from 'vue'
+import { ElMessage, ElNotification, ElButton } from 'element-plus'
 import { CopyDocument, Delete, Edit, Link, Plus, RefreshRight, Search, Connection, Warning } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 const tableData = ref([])
 const total = ref(0)
-const loading = ref(false)
 const queryParams = reactive({
     pageNum: 1,
     pageSize: 10
 })
+
+// Date Picker Shortcuts
+const dateShortcuts = [
+    {
+        text: '1天',
+        value: () => {
+            const date = new Date()
+            date.setTime(date.getTime() + 3600 * 1000 * 24)
+            return date
+        },
+    },
+    {
+        text: '1周',
+        value: () => {
+            const date = new Date()
+            date.setTime(date.getTime() + 3600 * 1000 * 24 * 7)
+            return date
+        },
+    },
+    {
+        text: '1个月',
+        value: () => {
+            const date = new Date()
+            date.setMonth(date.getMonth() + 1)
+            return date
+        },
+    },
+]
 
 const keyword = ref('')
 
@@ -36,6 +63,9 @@ const deleteLoading = ref(false)
 
 const rules = {
     originUrl: [{ required: true, message: '请输入跳转链接', trigger: 'blur' }],
+    description: [
+        { max: 50, message: '描述长度不能超过 50 个字符', trigger: 'change' }
+    ],
     validDate: [
         {
             validator: (_rule, value, callback) => {
@@ -51,15 +81,28 @@ const rules = {
 }
 
 const getList = async () => {
-    loading.value = true
     try {
         const res = await linkApi.getShortLinkPage(queryParams)
         tableData.value = res?.records || []
         total.value = res?.total || 0
     } catch (error) {
         console.error(error)
-    } finally {
-        loading.value = false
+        ElNotification.error({ title: '错误', message: error.msg || '获取列表失败' })
+    }
+}
+
+const handleSortChange = ({ prop, order }) => {
+    if (prop === 'createTime') {
+        queryParams.orderDes = undefined
+        queryParams.orderAsc = undefined
+        if (order === 'descending') {
+            queryParams.orderDes = 'create_time'
+        } else if (order === 'ascending') {
+            queryParams.orderAsc = 'create_time'
+        } else {
+            queryParams.orderDes = 'create_time'
+        }
+        getList()
     }
 }
 
@@ -119,18 +162,31 @@ const handleSubmit = async () => {
 
                 if (formData.fullShortUrl) {
                     await linkApi.updateShortLink(payload)
-                    ElMessage.success('更新成功')
+                    ElNotification.success({ title: '成功', message: '更新成功' })
                 } else {
                     const created = await linkApi.createShortLink(payload)
-                    ElMessage.success('创建成功')
-                    if (created?.fullShortUrl) {
-                        await copyText(created.fullShortUrl)
-                    }
+                    let notifyInstance = null
+                    notifyInstance = ElNotification.success({
+                        title: '创建成功',
+                        message: h('div', [
+                            h('p', { style: 'margin-bottom: 8px' }, created?.fullShortUrl || '未知链接'),
+                            h(ElButton, {
+                                size: 'small',
+                                type: 'primary',
+                                onClick: () => {
+                                    copyText(created?.fullShortUrl)
+                                    notifyInstance?.close()
+                                }
+                            }, () => '点击复制')
+                        ]),
+                        duration: 3000
+                    })
                 }
                 dialogVisible.value = false
                 getList()
             } catch (error) {
                 console.error(error)
+                ElNotification.error({ title: '错误', message: error.msg || (formData.fullShortUrl ? '更新失败' : '创建失败') })
             }
         }
     })
@@ -158,11 +214,12 @@ const confirmDelete = async () => {
     deleteLoading.value = true
     try {
         await linkApi.deleteShortLink(deleteTarget.value.fullShortUrl)
-        ElMessage.success('删除成功')
+        ElNotification.success({ title: '成功', message: '删除成功' })
         deleteVisible.value = false
         getList()
     } catch (error) {
         console.error(error)
+        ElNotification.error({ title: '错误', message: error.msg || '删除失败' })
     } finally {
         deleteLoading.value = false
     }
@@ -187,9 +244,9 @@ const filteredData = computed(() => {
 const copyText = async (text) => {
     try {
         await navigator.clipboard.writeText(text)
-        ElMessage.success('已复制到剪贴板')
+        ElNotification.success({ title: '成功', message: '已复制到剪贴板' })
     } catch {
-        ElMessage.warning('复制失败，请手动复制')
+        ElNotification.error({ title: '错误', message: '复制失败，请手动复制' })
     }
 }
 
@@ -203,6 +260,23 @@ const handlePaste = (event) => {
         event.preventDefault()
         formData.protocol = 'https://'
         formData.originUrl = text.replace('https://', '')
+    }
+}
+
+const fetchTitle = async () => {
+    if (!formData.originUrl) return
+    const fullOriginUrl = formData.protocol + formData.originUrl
+    try {
+        const title = await linkApi.getTitleByUrl(fullOriginUrl)
+        if (title) {
+            formData.description = title
+        } else {
+            // 自动获取标题失败
+            ElNotification.warning({ title: '提示', message: '自动获取标题失败，请手动输入' })
+        }
+    } catch (error) {
+        console.error('Failed to fetch title:', error)
+        ElNotification.warning({ title: '提示', message: '自动获取标题失败' })
     }
 }
 
@@ -234,9 +308,9 @@ onMounted(() => {
             </div>
 
             <div class="table glass">
-                <el-table :data="filteredData" v-loading="loading" style="width: 100%" border row-key="id"
-                    class="custom-table">
-                    <el-table-column label="短链接信息" min-width="280">
+                <el-table :data="filteredData" style="width: 100%" border row-key="id" class="custom-table"
+                    @sort-change="handleSortChange">
+                    <el-table-column label="短链接信息" min-width="200" prop="createTime" sortable="custom">
                         <template #default="scope">
                             <div class="info-cell">
                                 <div class="info-icon">
@@ -253,9 +327,20 @@ onMounted(() => {
                     <el-table-column label="短链接网址" min-width="300">
                         <template #default="scope">
                             <div class="link-cell">
-                                <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
-                                    scope.row.fullShortUrl }}</a>
-                                <div class="origin-url">{{ scope.row.originUrl }}</div>
+                                <div class="short-url-wrapper">
+                                    <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
+                                        scope.row.fullShortUrl }}</a>
+                                    <el-icon class="copy-icon" @click.stop="copyText(scope.row.fullShortUrl)">
+                                        <CopyDocument />
+                                    </el-icon>
+                                </div>
+                                <el-tooltip placement="top" :show-after="500">
+                                    <template #content>
+                                        <div style="max-width: 300px; word-break: break-all;">{{ scope.row.originUrl }}
+                                        </div>
+                                    </template>
+                                    <div class="origin-url">{{ scope.row.originUrl }}</div>
+                                </el-tooltip>
                             </div>
                         </template>
                     </el-table-column>
@@ -311,7 +396,7 @@ onMounted(() => {
                                 <el-option label="https://" value="https://" />
                             </el-select>
                             <el-input v-model="formData.originUrl" placeholder="example.com/very/long/url"
-                                @paste="handlePaste" class="url-input" />
+                                @paste="handlePaste" @blur="fetchTitle" class="url-input" />
                         </div>
                     </el-form-item>
                     <el-form-item label="描述" prop="description">
@@ -326,8 +411,8 @@ onMounted(() => {
                     </el-form-item>
                     <el-form-item v-if="formData.validDateType === 1" label="失效时间" prop="validDate">
                         <el-date-picker v-model="formData.validDate" type="datetime" placeholder="选择日期时间"
-                            value-format="YYYY-MM-DD HH:mm:ss" :disabled-date="disabledDate" style="width: 100%"
-                            popper-class="small-date-popper" />
+                            value-format="YYYY-MM-DD HH:mm:ss" :disabled-date="disabledDate" :shortcuts="dateShortcuts"
+                            style="width: 100%" popper-class="small-date-popper" />
                     </el-form-item>
                     <el-form-item v-if="formData.fullShortUrl" label="状态" prop="enableStatus">
                         <el-switch v-model="formData.enableStatus" :active-value="0" :inactive-value="1"
@@ -359,8 +444,8 @@ onMounted(() => {
                 </div>
                 <template #footer>
                     <div class="dialog-footer center">
-                        <el-button @click="deleteVisible = false" :disabled="deleteLoading">取消</el-button>
-                        <el-button type="danger" @click="confirmDelete" :loading="deleteLoading">确认删除</el-button>
+                        <el-button @click="deleteVisible = false">取消</el-button>
+                        <el-button type="danger" :loading="deleteLoading" @click="confirmDelete">确认删除</el-button>
                     </div>
                 </template>
             </el-dialog>
@@ -476,6 +561,29 @@ onMounted(() => {
     flex-direction: column;
     gap: 4px;
     overflow: hidden;
+}
+
+.short-url-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .copy-icon {
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--app-text-3);
+        opacity: 0;
+        transition: all 0.2s;
+
+        &:hover {
+            color: var(--el-color-primary);
+            transform: scale(1.1);
+        }
+    }
+
+    &:hover .copy-icon {
+        opacity: 1;
+    }
 }
 
 .short-url {

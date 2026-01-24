@@ -32,5 +32,13 @@ export default {
       method: 'get',
       params
     })
+  },
+  // Get Title by URL
+  getTitleByUrl(url) {
+    return request({
+      url: '/api/short-link/v1/title',
+      method: 'get',
+      params: { url }
+    })
   }
 }
