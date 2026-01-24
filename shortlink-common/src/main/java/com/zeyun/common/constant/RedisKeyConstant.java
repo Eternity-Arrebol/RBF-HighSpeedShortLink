@@ -24,4 +24,14 @@ public class RedisKeyConstant {
 	 * 用户登录缓存标识
 	 */
 	public static final String USER_LOGIN_KEY = "short-link:login:%s";
+
+	/**
+	 * 短链接不存在跳转缓存标识
+	 */
+	public static final String GOTO_IS_NULL_SHORT_LINK_KEY = "short-link:is-null:goto:%s";
+
+	/**
+	 * 短链接跳转锁标识
+	 */
+	public static final String LOCK_GOTO_SHORT_LINK_KEY = "short-link:lock:goto:%s";
 }

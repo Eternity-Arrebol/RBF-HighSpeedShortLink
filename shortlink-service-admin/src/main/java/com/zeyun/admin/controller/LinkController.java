@@ -8,12 +8,15 @@ import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/v1/url")
 public class LinkController {
 
 	private final LinkService linkService;
@@ -21,7 +24,16 @@ public class LinkController {
 	/**
 	 * 短链接跳转原始链接
 	 */
-	@PostMapping("/create")
+	@GetMapping("/{short-uri}")
+	public void redirect(@PathVariable("short-uri") String shortUri, HttpServletRequest request,
+						 HttpServletResponse response) throws IOException {
+		linkService.redirect(shortUri, request, response);
+	}
+
+	/**
+	 * 创建短链接
+	 */
+	@PostMapping("/v1/url/create")
 	public R<ShortLinkCreateRespDTO> createShortUrl(@RequestBody ShortLinkCreateReqDTO requestParam) {
 		return R.success(linkService.createShortUrl(requestParam));
 	}
@@ -29,7 +41,7 @@ public class LinkController {
 	/**
 	 * 修改短链接信息
 	 */
-	@PostMapping("/update")
+	@PostMapping("/v1/url/update")
 	public R<Void> updateShortUrl(@RequestBody ShortLinkUpdateReqDTO requestParam) {
 		linkService.updateShortUrl(requestParam);
 		return R.success(BaseErrorCode.SUCCESS_UPDATE);
@@ -37,9 +49,10 @@ public class LinkController {
 
 	/**
 	 * 删除短链接
+	 *
 	 * @param requestParam 完整短链接
 	 */
-	@GetMapping("/delete")
+	@GetMapping("/v1/url/delete")
 	public R<Void> deleteShortUrl(@RequestParam("fullShortUrl") String requestParam) {
 		linkService.deleteShortUrl(requestParam);
 		return R.success(BaseErrorCode.SUCCESS_DELETE);
@@ -48,8 +61,9 @@ public class LinkController {
 	/**
 	 * 分页查询短链接
 	 */
-	@GetMapping("/list")
-	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum, @RequestParam("pageSize") Integer pageSize) {
+	@GetMapping("/v1/url/list")
+	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum, @RequestParam(
+			"pageSize") Integer pageSize) {
 		return R.success(linkService.listShortUrl(pageNum, pageSize));
 	}
 }

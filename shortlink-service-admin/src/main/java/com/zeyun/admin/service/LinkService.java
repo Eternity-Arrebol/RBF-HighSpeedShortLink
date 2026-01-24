@@ -7,6 +7,10 @@ import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
 
 public interface LinkService extends IService<LinkDO> {
 
@@ -29,4 +33,9 @@ public interface LinkService extends IService<LinkDO> {
 	 * 分页获取短链接列表
 	 */
 	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize);
+
+	/**
+	 * 重定向短链接
+	 */
+	void redirect(String shortUri, HttpServletRequest request, HttpServletResponse response) throws IOException;
 }

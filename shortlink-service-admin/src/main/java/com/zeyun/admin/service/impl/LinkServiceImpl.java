@@ -23,6 +23,8 @@ import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
@@ -34,11 +36,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
-import static com.zeyun.common.constant.RedisKeyConstant.GOTO_SHORT_LINK_KEY;
-import static com.zeyun.common.constant.RedisKeyConstant.SHORT_LINK_DELETE_LOCK_KEY;
+import static com.zeyun.common.constant.RedisKeyConstant.*;
 
 @Slf4j
 @Service
@@ -188,8 +190,84 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		return resultPage.convert(each -> BeanUtil.toBean(each, ShortLinkListRespDTO.class));
 	}
 
+	@Override
+	public void redirect(String shortUri, HttpServletRequest request, HttpServletResponse response) throws IOException {
+		// ================= 1. 构建完整短链 =================
+		String fullShortUrl = buildFullShortUrl(request, shortUri);
+
+		// ================= 2. 先查缓存 =================
+		String originalUrl = getFromCache(fullShortUrl);
+		if (originalUrl != null) {
+			recordStatsAsync(fullShortUrl, request);
+			response.sendRedirect(originalUrl);
+			return;
+		}
+
+		// ================= 3. 布隆过滤器防穿透 =================
+		if (!bloomFilter.contains(fullShortUrl)) {
+			response.sendRedirect("/page/notfound");
+			return;
+		}
+
+		// ================= 4. 空值缓存防击穿 =================
+		if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl)))) {
+			response.sendRedirect("/page/notfound");
+			return;
+		}
+
+		// ================= 5. 加锁重建缓存 =================
+		RLock lock = redissonClient.getLock(String.format(LOCK_GOTO_SHORT_LINK_KEY, fullShortUrl));
+		lock.lock(5, TimeUnit.SECONDS);
+
+		try {
+			// 双检缓存
+			String cached = getFromCache(fullShortUrl);
+			if (cached != null) {
+				recordStatsAsync(fullShortUrl, request);
+				response.sendRedirect(cached);
+				return;
+			}
+
+			// 再查空值缓存
+			if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(String.format(GOTO_IS_NULL_SHORT_LINK_KEY,
+					fullShortUrl)))) {
+				response.sendRedirect("/page/notfound");
+				return;
+			}
+
+			// ================= 6. 查数据库 =================
+			LinkDO link = getValidShortLink(fullShortUrl);
+			if (link == null) {
+				stringRedisTemplate.opsForValue().set(
+						String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
+						"-",
+						30, TimeUnit.MINUTES
+				);
+				response.sendRedirect("/page/notfound");
+				return;
+			}
+
+			// ================= 7. 回写缓存 =================
+			cacheOriginUrl(fullShortUrl, link);
+
+			// ================= 8. 统计（异步） =================
+			recordStatsAsync(fullShortUrl, request);
+
+			response.sendRedirect(link.getOriginUrl());
+
+		} finally {
+			if (lock.isHeldByCurrentThread()) {
+				lock.unlock();
+			}
+		}
+	}
+
+	/**
+	 * 生成短链
+	 *
+	 * @param requestParam 创建短链参数
+	 */
 	private String generateSuffix(ShortLinkCreateReqDTO requestParam) {
-		// this.requestParam = requestParam;
 		int customGenerateCount = 0;
 		String shorUri;
 		while (true) {
@@ -208,6 +286,75 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			customGenerateCount++;
 		}
 		return shorUri;
+	}
+
+	/**
+	 * 构建完整短链
+	 *
+	 * @param request  请求
+	 * @param shortUri 短链
+	 */
+	private String buildFullShortUrl(HttpServletRequest request, String shortUri) {
+		String serverName = request.getServerName();
+		int port = request.getServerPort();
+		String portPart = (port == 80 || port == 443) ? "" : ":" + port;
+		return serverName + portPart + "/" + shortUri;
+	}
+
+	/**
+	 * 从缓存中获取原始链接
+	 *
+	 * @param fullShortUrl 完整短链接
+	 */
+	private String getFromCache(String fullShortUrl) {
+		return stringRedisTemplate.opsForValue()
+				.get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
+	}
+
+	/**
+	 * 缓存原始链接
+	 *
+	 * @param fullShortUrl 完整短链接
+	 * @param link         短链接实体
+	 */
+	private void cacheOriginUrl(String fullShortUrl, LinkDO link) {
+		long ttl = LinkUtil.getLinkCacheValidTime(link.getValidDate());
+		stringRedisTemplate.opsForValue().set(
+				String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
+				link.getOriginUrl(),
+				ttl,
+				TimeUnit.MILLISECONDS
+		);
+	}
+
+	/**
+	 * 获取有效的短链接
+	 *
+	 * @param fullShortUrl 完整短链接
+	 */
+	private LinkDO getValidShortLink(String fullShortUrl) {
+		LambdaQueryWrapper<LinkDO> wrapper = Wrappers.lambdaQuery(LinkDO.class)
+				.eq(LinkDO::getFullShortUrl, fullShortUrl)
+				.eq(LinkDO::getDelFlag, 0)
+				.eq(LinkDO::getEnableStatus, 0);
+
+		LinkDO link = baseMapper.selectOne(wrapper);
+		if (link == null) return null;
+
+		if (link.getValidDate() != null && link.getValidDate().before(new Date())) {
+			return null;
+		}
+		return link;
+	}
+
+	/**
+	 * 短链接访问统计
+	 *
+	 * @param fullShortUrl 完整短链接
+	 * @param request      HTTP 请求
+	 */
+	public void recordStatsAsync(String fullShortUrl, HttpServletRequest request) {
+		// TODO 后续使用 MQ 消息队列异步消费
 	}
 
 }
