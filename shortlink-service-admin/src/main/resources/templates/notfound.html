@@ -15,56 +15,32 @@
 
         body {
             height: 100vh;
+            background: radial-gradient(circle at top left, #0f2027, #0b1c24, #05080a);
             overflow: hidden;
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
             display: flex;
             justify-content: center;
             align-items: center;
-            color: white;
-            position: relative;
+            color: #fff;
         }
 
-        /* 背景光效 */
-        body::before,
-        body::after {
-            content: "";
+        canvas {
             position: absolute;
-            width: 600px;
-            height: 600px;
-            border-radius: 50%;
-            filter: blur(120px);
-            opacity: 0.4;
-            animation: float 12s infinite alternate ease-in-out;
-        }
-
-        body::before {
-            background: #00f2fe;
-            top: -150px;
-            left: -150px;
-        }
-
-        body::after {
-            background: #ff00cc;
-            bottom: -150px;
-            right: -150px;
-            animation-delay: 3s;
-        }
-
-        @keyframes float {
-            from { transform: translateY(0px) translateX(0px); }
-            to { transform: translateY(60px) translateX(40px); }
+            top: 0;
+            left: 0;
+            z-index: 0;
         }
 
         .container {
-            text-align: center;
+            position: relative;
             z-index: 2;
-            max-width: 90%;
+            text-align: center;
+            padding: 20px;
         }
 
         .code {
-            font-size: 140px;
-            font-weight: 800;
-            letter-spacing: 10px;
+            font-size: 150px;
+            font-weight: 900;
+            letter-spacing: 12px;
             background: linear-gradient(90deg, #00f2fe, #4facfe, #ff00cc);
             -webkit-background-clip: text;
             color: transparent;
@@ -72,19 +48,19 @@
         }
 
         @keyframes glow {
-            from { text-shadow: 0 0 20px rgba(255,255,255,0.3); }
-            to { text-shadow: 0 0 50px rgba(255,255,255,0.8); }
+            from { text-shadow: 0 0 20px rgba(79,172,254,0.4); }
+            to { text-shadow: 0 0 60px rgba(255,0,204,0.8); }
         }
 
         .title {
-            font-size: 26px;
+            font-size: 28px;
             margin-top: -20px;
-            margin-bottom: 15px;
         }
 
         .desc {
+            margin-top: 10px;
             font-size: 16px;
-            opacity: 0.8;
+            opacity: 0.75;
             margin-bottom: 40px;
         }
 
@@ -103,14 +79,9 @@
 
         .btn:hover {
             transform: translateY(-3px);
-            box-shadow: 0 15px 40px rgba(0, 242, 254, 0.6);
+            box-shadow: 0 15px 40px rgba(0, 242, 254, 0.7);
         }
 
-        .btn:active {
-            transform: scale(0.95);
-        }
-
-        /* 手机适配 */
         @media (max-width: 768px) {
             .code { font-size: 90px; }
             .title { font-size: 20px; }
@@ -120,17 +91,95 @@
 </head>
 
 <body>
+
+<canvas id="bg"></canvas>
+
 <div class="container">
     <div class="code">404</div>
-    <div class="title">页面走丢了</div>
-    <div class="desc">您访问的短链接不存在或已失效，请检查地址是否正确</div>
-    <button class="btn" onclick="goHome()">返回首页</button>
+    <div class="title">页面不存在</div>
+    <div class="desc">短链接可能已失效，或地址输入有误</div>
+    <button class="btn" onclick="location.href='/'">返回首页</button>
 </div>
 
 <script>
-    function goHome() {
-        window.location.href = "/";
+    const canvas = document.getElementById("bg");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    const PARTICLE_COUNT = 90;
+    const MAX_DIST = 120;
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
     }
+    window.addEventListener("resize", resize);
+    resize();
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.vx = (Math.random() - 0.5) * 0.8;
+            this.vy = (Math.random() - 0.5) * 0.8;
+            this.size = 2;
+        }
+        move() {
+            this.x += this.vx;
+            this.y += this.vy;
+
+            if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+            if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = "#4facfe";
+            ctx.fill();
+        }
+    }
+
+    function init() {
+        particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function connect() {
+        for (let a = 0; a < particles.length; a++) {
+            for (let b = a + 1; b < particles.length; b++) {
+                let dx = particles[a].x - particles[b].x;
+                let dy = particles[a].y - particles[b].y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < MAX_DIST) {
+                    ctx.strokeStyle = "rgba(79,172,254," + (1 - dist / MAX_DIST) + ")";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(particles[a].x, particles[a].y);
+                    ctx.lineTo(particles[b].x, particles[b].y);
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+            p.move();
+            p.draw();
+        });
+
+        connect();
+        requestAnimationFrame(animate);
+    }
+
+    init();
+    animate();
 </script>
+
 </body>
 </html>
