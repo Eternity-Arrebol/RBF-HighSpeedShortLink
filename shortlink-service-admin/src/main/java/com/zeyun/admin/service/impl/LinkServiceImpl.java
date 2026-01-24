@@ -193,10 +193,15 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	@Override
 	public void redirect(String shortUri, HttpServletRequest request, HttpServletResponse response) throws IOException {
 		// ================= 1. 构建完整短链 =================
-		String fullShortUrl = buildFullShortUrl(request, shortUri);
+		String scheme = request.getScheme(); //  http
+		String serverName = request.getServerName();
 
+		int port = request.getServerPort();
+		String portPart = (port == 80 || port == 443) ? "" : ":" + port;
+		String fullShortUrl = scheme + "://" + serverName + portPart + "/" + shortUri;
 		// ================= 2. 先查缓存 =================
 		String originalUrl = getFromCache(fullShortUrl);
+		// 缓存无数据
 		if (originalUrl != null) {
 			recordStatsAsync(fullShortUrl, request);
 			response.sendRedirect(originalUrl);
@@ -248,7 +253,14 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			}
 
 			// ================= 7. 回写缓存 =================
-			cacheOriginUrl(fullShortUrl, link);
+			// 缓存原始链接
+			long ttl = LinkUtil.getLinkCacheValidTime(link.getValidDate());
+			stringRedisTemplate.opsForValue().set(
+					String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
+					link.getOriginUrl(),
+					ttl,
+					TimeUnit.MILLISECONDS
+			);
 
 			// ================= 8. 统计（异步） =================
 			recordStatsAsync(fullShortUrl, request);
@@ -289,19 +301,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	/**
-	 * 构建完整短链
-	 *
-	 * @param request  请求
-	 * @param shortUri 短链
-	 */
-	private String buildFullShortUrl(HttpServletRequest request, String shortUri) {
-		String serverName = request.getServerName();
-		int port = request.getServerPort();
-		String portPart = (port == 80 || port == 443) ? "" : ":" + port;
-		return serverName + portPart + "/" + shortUri;
-	}
-
-	/**
 	 * 从缓存中获取原始链接
 	 *
 	 * @param fullShortUrl 完整短链接
@@ -309,22 +308,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	private String getFromCache(String fullShortUrl) {
 		return stringRedisTemplate.opsForValue()
 				.get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
-	}
-
-	/**
-	 * 缓存原始链接
-	 *
-	 * @param fullShortUrl 完整短链接
-	 * @param link         短链接实体
-	 */
-	private void cacheOriginUrl(String fullShortUrl, LinkDO link) {
-		long ttl = LinkUtil.getLinkCacheValidTime(link.getValidDate());
-		stringRedisTemplate.opsForValue().set(
-				String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
-				link.getOriginUrl(),
-				ttl,
-				TimeUnit.MILLISECONDS
-		);
 	}
 
 	/**
