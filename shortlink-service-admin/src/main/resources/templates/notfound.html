@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>页面未找到</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            position: relative;
+        }
+
+        /* 背景光效 */
+        body::before,
+        body::after {
+            content: "";
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.4;
+            animation: float 12s infinite alternate ease-in-out;
+        }
+
+        body::before {
+            background: #00f2fe;
+            top: -150px;
+            left: -150px;
+        }
+
+        body::after {
+            background: #ff00cc;
+            bottom: -150px;
+            right: -150px;
+            animation-delay: 3s;
+        }
+
+        @keyframes float {
+            from { transform: translateY(0px) translateX(0px); }
+            to { transform: translateY(60px) translateX(40px); }
+        }
+
+        .container {
+            text-align: center;
+            z-index: 2;
+            max-width: 90%;
+        }
+
+        .code {
+            font-size: 140px;
+            font-weight: 800;
+            letter-spacing: 10px;
+            background: linear-gradient(90deg, #00f2fe, #4facfe, #ff00cc);
+            -webkit-background-clip: text;
+            color: transparent;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(255,255,255,0.3); }
+            to { text-shadow: 0 0 50px rgba(255,255,255,0.8); }
+        }
+
+        .title {
+            font-size: 26px;
+            margin-top: -20px;
+            margin-bottom: 15px;
+        }
+
+        .desc {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            padding: 14px 36px;
+            font-size: 16px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            color: #000;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 242, 254, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 242, 254, 0.6);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 手机适配 */
+        @media (max-width: 768px) {
+            .code { font-size: 90px; }
+            .title { font-size: 20px; }
+            .desc { font-size: 14px; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <div class="code">404</div>
+    <div class="title">页面走丢了</div>
+    <div class="desc">您访问的短链接不存在或已失效，请检查地址是否正确</div>
+    <button class="btn" onclick="goHome()">返回首页</button>
+</div>
+
+<script>
+    function goHome() {
+        window.location.href = "/";
+    }
+</script>
+</body>
+</html>
