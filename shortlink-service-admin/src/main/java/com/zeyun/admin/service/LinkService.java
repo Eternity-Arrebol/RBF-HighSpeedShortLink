@@ -17,4 +17,9 @@ public interface LinkService extends IService<LinkDO> {
 	 * 更新短链接
 	 */
 	void updateShortUrl(ShortLinkUpdateReqDTO requestParam);
+
+	/**
+	 * 删除短链接
+	 */
+	void deleteShortUrl(String requestParam);
 }

@@ -33,4 +33,13 @@ public class LinkController {
 		return R.success(BaseErrorCode.SUCCESS_UPDATE);
 	}
 
+	/**
+	 * 删除短链接
+	 * @param requestParam 完整短链接
+	 */
+	@GetMapping("/delete")
+	public R<Void> deleteShortUrl(@RequestParam("fullShortUrl") String requestParam) {
+		linkService.deleteShortUrl(requestParam);
+		return R.success(BaseErrorCode.SUCCESS_DELETE);
+	}
 }

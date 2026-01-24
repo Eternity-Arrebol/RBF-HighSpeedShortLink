@@ -13,7 +13,12 @@ public class RedisKeyConstant {
 	/**
 	 * 创建短链接锁标识
 	 */
-	public static final String SHORT_LINK_CREATE_LOCK_KEY = "short-link:lock:create";
+	public static final String SHORT_LINK_CREATE_LOCK_KEY = "short-link:lock:create-link";
+
+	/**
+	 * 删除短链接锁标识
+	 */
+	public static final String SHORT_LINK_DELETE_LOCK_KEY = "short-link:lock:delete-link:%s";
 
 	/**
 	 * 用户登录缓存标识

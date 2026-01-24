@@ -47,7 +47,6 @@ public enum BaseErrorCode {
 	/* --------------------- 服务端 业务异常（1_05xxx） --------------------- */
 	FREQUENT_GENERATE_LINKS("1_05_001", "frequent generate links"),
 	REPEAT_GENERATE_LINKS("1_05_002", "repeat generate links"),
-	NOT_EXIST_LINKS("1_05_003", "links does not exist"),
 
 	/* ==================== 用户端异常（2_xxxx） ==================== */
 	UNKNOWN_CLIENT_ERROR("2_00_000", "unknown client error"),
@@ -61,6 +60,8 @@ public enum BaseErrorCode {
 	USER_NOT_ACTIVATED("2_02_003", "user not activated"),
 	USER_EXIST("2_02_004", "user exist"),
 	USER_NOT_EXIST_OR_PASSWORD_ERROR("2_02_005", "user not exist or password error"),
+	/* --------------------- 用户端 业务异常（2_05xxx） --------------------- */
+	NOT_EXIST_LINKS("2_05_001", "links does not exist"),
 
 	/* ==================== 第三方服务异常（3_xxxx） ==================== */
 

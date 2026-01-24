@@ -12,7 +12,9 @@ import com.zeyun.common.exception.ServiceException;
 import com.zeyun.common.result.errorcode.BaseErrorCode;
 import com.zeyun.common.util.HashUtil;
 import com.zeyun.common.util.LinkUtil;
+import com.zeyun.model.dao.entity.LinkAccessIpDO;
 import com.zeyun.model.dao.entity.LinkDO;
+import com.zeyun.model.dao.mapper.LinkAccessIpMapper;
 import com.zeyun.model.dao.mapper.LinkMapper;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
@@ -20,16 +22,19 @@ import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
+import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
 import static com.zeyun.common.constant.RedisKeyConstant.GOTO_SHORT_LINK_KEY;
+import static com.zeyun.common.constant.RedisKeyConstant.SHORT_LINK_DELETE_LOCK_KEY;
 
 @Slf4j
 @Service
@@ -39,6 +44,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	private final StringRedisTemplate stringRedisTemplate;
 	private final RedissonClient redissonClient;
 	private final RBloomFilter<String> bloomFilter;
+	private final LinkAccessIpMapper linkAccessIpMapper;
 
 	@Value("${short-link.domain.default}")
 	private String createShortLinkDefaultDomain;
@@ -99,14 +105,19 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
 				.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
 				.eq(LinkDO::getUserId, UserContext.getUserId())
-				.set(LinkDO::getOriginUrl, requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() : hasLinkDO.getOriginUrl())
-				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() : hasLinkDO.getDescription());
+				.set(LinkDO::getOriginUrl, requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() :
+						hasLinkDO.getOriginUrl())
+				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() :
+						hasLinkDO.getDescription());
 		// 处理启用状态
-		Integer newEnableStatus = requestParam.getEnableStatus() != null ? requestParam.getEnableStatus() : hasLinkDO.getEnableStatus();
+		Integer newEnableStatus = requestParam.getEnableStatus() != null ? requestParam.getEnableStatus() :
+				hasLinkDO.getEnableStatus();
 		updateWrapper.set(LinkDO::getEnableStatus, newEnableStatus);
 		// 处理有效期逻辑
-		Integer newValidDateType = requestParam.getValidDateType() != null ? requestParam.getValidDateType() : hasLinkDO.getValidDateType();
-		Date newValidDate = requestParam.getValidDate() != null ? requestParam.getValidDate() : hasLinkDO.getValidDate();
+		Integer newValidDateType = requestParam.getValidDateType() != null ? requestParam.getValidDateType() :
+				hasLinkDO.getValidDateType();
+		Date newValidDate = requestParam.getValidDate() != null ? requestParam.getValidDate() :
+				hasLinkDO.getValidDate();
 		// 0表示永久时，清空过期时间
 		if (Integer.valueOf(0).equals(newValidDateType)) {
 			newValidDate = null;
@@ -114,6 +125,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		updateWrapper.set(LinkDO::getValidDateType, newValidDateType);
 		updateWrapper.set(LinkDO::getValidDate, newValidDate);
 		try {
+			// 必须要插入对象，否则自动填充会失效
 			baseMapper.update(LinkDO.builder().build(), updateWrapper);
 		} catch (Exception e) {
 			log.error("Update failed:{}", e.getMessage());
@@ -131,6 +143,35 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 					requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() : hasLinkDO.getOriginUrl(),
 					LinkUtil.getLinkCacheValidTime(newValidDate), TimeUnit.MILLISECONDS
 			);
+		}
+	}
+
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void deleteShortUrl(String fullShortUrl) {
+		RLock lock = redissonClient.getLock(String.format(SHORT_LINK_DELETE_LOCK_KEY, fullShortUrl));
+		lock.lock(10, TimeUnit.SECONDS);
+		try {
+			LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
+					.eq(LinkDO::getFullShortUrl, fullShortUrl)
+					.eq(LinkDO::getUserId, UserContext.getUserId());
+			LinkDO hasLinkDO = baseMapper.selectOne(queryWrapper);
+			// 双重校验
+			if (hasLinkDO == null) {
+				throw new ServiceException(BaseErrorCode.NOT_EXIST_LINKS);
+			}
+			// 删除关联数据
+			LambdaQueryWrapper<LinkAccessIpDO> deleteWrapper = Wrappers.lambdaQuery(LinkAccessIpDO.class)
+					.eq(LinkAccessIpDO::getFullShortUrl, fullShortUrl);
+			linkAccessIpMapper.delete(deleteWrapper);
+			// 删除数据库记录
+			baseMapper.deleteById(hasLinkDO.getId());
+			// 删除缓存
+			stringRedisTemplate.delete(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
+		} finally {
+			if (lock.isHeldByCurrentThread()) {
+				lock.unlock();
+			}
 		}
 	}
 
