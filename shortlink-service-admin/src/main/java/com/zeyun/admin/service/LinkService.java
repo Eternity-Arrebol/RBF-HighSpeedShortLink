@@ -1,10 +1,12 @@
 package com.zeyun.admin.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.zeyun.model.dao.entity.LinkDO;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
+import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
 
 public interface LinkService extends IService<LinkDO> {
 
@@ -22,4 +24,9 @@ public interface LinkService extends IService<LinkDO> {
 	 * 删除短链接
 	 */
 	void deleteShortUrl(String requestParam);
+
+	/**
+	 * 分页获取短链接列表
+	 */
+	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize);
 }

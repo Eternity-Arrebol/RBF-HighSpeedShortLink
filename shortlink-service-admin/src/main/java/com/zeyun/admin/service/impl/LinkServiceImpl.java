@@ -1,10 +1,13 @@
 package com.zeyun.admin.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.StrBuilder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zeyun.admin.service.LinkService;
 import com.zeyun.common.biz.user.UserContext;
@@ -19,6 +22,7 @@ import com.zeyun.model.dao.mapper.LinkMapper;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
+import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
@@ -173,6 +177,16 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				lock.unlock();
 			}
 		}
+	}
+
+	@Override
+	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize) {
+		Page<LinkDO> page = new Page<>(pageNum, pageSize);
+		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
+				.eq(LinkDO::getUserId, UserContext.getUserId());
+		IPage<LinkDO> resultPage = baseMapper.selectPage(page, queryWrapper);
+		log.info("resultPage:{}", resultPage);
+		return resultPage.convert(each -> BeanUtil.toBean(each, ShortLinkListRespDTO.class));
 	}
 
 	private String generateSuffix(ShortLinkCreateReqDTO requestParam) {

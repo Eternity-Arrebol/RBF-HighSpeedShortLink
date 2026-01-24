@@ -1,11 +1,13 @@
 package com.zeyun.admin.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.zeyun.admin.service.LinkService;
 import com.zeyun.common.result.R;
 import com.zeyun.common.result.errorcode.BaseErrorCode;
 import com.zeyun.model.dto.req.ShortLinkCreateReqDTO;
 import com.zeyun.model.dto.req.ShortLinkUpdateReqDTO;
 import com.zeyun.model.dto.resp.ShortLinkCreateRespDTO;
+import com.zeyun.model.dto.resp.ShortLinkListRespDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,5 +43,13 @@ public class LinkController {
 	public R<Void> deleteShortUrl(@RequestParam("fullShortUrl") String requestParam) {
 		linkService.deleteShortUrl(requestParam);
 		return R.success(BaseErrorCode.SUCCESS_DELETE);
+	}
+
+	/**
+	 * 分页查询短链接
+	 */
+	@GetMapping("/list")
+	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum, @RequestParam("pageSize") Integer pageSize) {
+		return R.success(linkService.listShortUrl(pageNum, pageSize));
 	}
 }
