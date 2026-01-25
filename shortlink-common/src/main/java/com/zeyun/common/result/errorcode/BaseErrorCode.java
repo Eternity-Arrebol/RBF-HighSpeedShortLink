@@ -54,17 +54,18 @@ public enum BaseErrorCode {
 	USER_NOT_LOGIN("2_01_001", "user not login"),
 	USER_DISABLED("2_01_002", "user disabled"),
 	USER_NO_PERMISSION("2_01_003", "no permission"),
-	/* --------------------- 用户注册异常（2_01xxx） --------------------- */
+	/* --------------------- 用户注册异常（2_02xxx） --------------------- */
 	USER_NOT_EXIST("2_02_001", "user not exist"),
 	USER_PASSWORD_ERROR("2_02_002", "user password error"),
 	USER_NOT_ACTIVATED("2_02_003", "user not activated"),
 	USER_EXIST("2_02_004", "user exist"),
 	USER_NOT_EXIST_OR_PASSWORD_ERROR("2_02_005", "user not exist or password error"),
+	/* --------------------- 用户端 请求异常（2_03xxx） --------------------- */
+	USER_PARAM_ERROR("2_03_001", "user parameter error"),
 	/* --------------------- 用户端 业务异常（2_05xxx） --------------------- */
 	NOT_EXIST_LINKS("2_05_001", "links does not exist"),
 
 	/* ==================== 第三方服务异常（3_xxxx） ==================== */
-
 	THIRD_PARTY_SERVICE_ERROR("3_00_001", "third party service error"),
 
 	/* --------------------- mysql数据库异常（3_01xxx） --------------------- */
