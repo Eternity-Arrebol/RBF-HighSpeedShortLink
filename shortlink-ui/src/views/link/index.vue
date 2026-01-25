@@ -109,15 +109,13 @@ const getList = async () => {
 }
 
 const handleSortChange = ({ prop, order }) => {
-    if (prop === 'createTime') {
-        queryParams.orderDes = undefined
-        queryParams.orderAsc = undefined
+    queryParams.orderDes = undefined
+    queryParams.orderAsc = undefined
+    if (prop === 'clickNum') {
         if (order === 'descending') {
-            queryParams.orderDes = 'create_time'
+            queryParams.orderDes = 'click_num'
         } else if (order === 'ascending') {
-            queryParams.orderAsc = 'create_time'
-        } else {
-            queryParams.orderDes = 'create_time'
+            queryParams.orderAsc = 'click_num'
         }
         getList()
     }
@@ -340,7 +338,7 @@ onMounted(() => {
             <div class="table glass">
                 <el-table :data="filteredData" style="width: 100%" border row-key="id" class="custom-table"
                     @sort-change="handleSortChange">
-                    <el-table-column label="短链接信息" min-width="200" prop="createTime" sortable="custom">
+                    <el-table-column label="短链接信息" min-width="200" prop="createTime">
                         <template #default="scope">
                             <div class="info-cell">
                                 <div class="info-icon">
@@ -375,7 +373,7 @@ onMounted(() => {
                             </div>
                         </template>
                     </el-table-column>
-                    <el-table-column prop="clickNum" label="点击" width="80" align="center">
+                    <el-table-column prop="clickNum" label="点击量" width="100" align="center" sortable="custom">
                         <template #default="scope">
                             <span class="click-num">{{ scope.row.clickNum || 0 }}</span>
                         </template>
