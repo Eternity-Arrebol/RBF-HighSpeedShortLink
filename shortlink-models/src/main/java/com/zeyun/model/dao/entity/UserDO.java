@@ -4,9 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.zeyun.model.dao.BaseDO;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 
 /**
  * 用户表 DO
@@ -16,6 +14,8 @@ import lombok.EqualsAndHashCode;
 @Data
 @TableName("t_user")
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserDO extends BaseDO {
 
 	/**

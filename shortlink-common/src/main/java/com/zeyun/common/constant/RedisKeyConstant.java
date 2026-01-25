@@ -11,11 +11,6 @@ public class RedisKeyConstant {
 	public static final String GOTO_SHORT_LINK_KEY = "short-link:goto:%s";
 
 	/**
-	 * 创建短链接锁标识
-	 */
-	public static final String SHORT_LINK_CREATE_LOCK_KEY = "short-link:lock:create-link";
-
-	/**
 	 * 删除短链接锁标识
 	 */
 	public static final String SHORT_LINK_DELETE_LOCK_KEY = "short-link:lock:delete-link:%s";
