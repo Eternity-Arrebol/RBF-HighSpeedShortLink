@@ -567,6 +567,11 @@ onMounted(() => {
     flex-shrink: 0;
 }
 
+.info-icon :deep(.el-avatar) {
+    --el-avatar-bg-color: transparent;
+    background-color: transparent;
+}
+
 .info-content {
     display: flex;
     flex-direction: column;
