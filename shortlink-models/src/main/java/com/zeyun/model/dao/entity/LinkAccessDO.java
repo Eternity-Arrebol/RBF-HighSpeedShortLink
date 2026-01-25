@@ -8,16 +8,20 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 /**
  * 短链接访问 IP 记录表 DO
- * 用于最简单的访问统计（不涉及登录）
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("t_link_access_ip")
+@TableName("t_link_access")
 @Builder
-public class LinkAccessIpDO extends BaseDO {
+public class LinkAccessDO extends BaseDO implements Serializable {
 
+	@Serial
+	private static final long serialVersionUID = 1L;
 	/**
 	 * 主键 ID
 	 */
@@ -33,4 +37,24 @@ public class LinkAccessIpDO extends BaseDO {
 	 * 访问 IP 地址
 	 */
 	private String ip;
+
+	/**
+	 * 访问操作系统
+	 */
+	private String os;
+
+	/**
+	 * 访问浏览器
+	 */
+	private String browser;
+
+	/**
+	 * 访问设备
+	 */
+	private String device;
+
+	/**
+	 * 访问网络
+	 */
+	private String network;
 }

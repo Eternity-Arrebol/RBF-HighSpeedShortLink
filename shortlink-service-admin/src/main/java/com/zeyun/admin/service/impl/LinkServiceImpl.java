@@ -16,7 +16,7 @@ import com.zeyun.common.exception.ServiceException;
 import com.zeyun.common.result.errorcode.BaseErrorCode;
 import com.zeyun.common.util.HashUtil;
 import com.zeyun.common.util.LinkUtil;
-import com.zeyun.model.dao.entity.LinkAccessIpDO;
+import com.zeyun.model.dao.entity.LinkAccessDO;
 import com.zeyun.model.dao.entity.LinkDO;
 import com.zeyun.model.dao.mapper.LinkAccessIpMapper;
 import com.zeyun.model.dao.mapper.LinkMapper;
@@ -188,8 +188,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				throw new ServiceException(BaseErrorCode.NOT_EXIST_LINKS);
 			}
 			// 删除关联数据
-			LambdaQueryWrapper<LinkAccessIpDO> deleteWrapper = Wrappers.lambdaQuery(LinkAccessIpDO.class)
-					.eq(LinkAccessIpDO::getFullShortUrl, fullShortUrl);
+			LambdaQueryWrapper<LinkAccessDO> deleteWrapper = Wrappers.lambdaQuery(LinkAccessDO.class)
+					.eq(LinkAccessDO::getFullShortUrl, fullShortUrl);
 			linkAccessIpMapper.delete(deleteWrapper);
 			// 逻辑删除数据库记录
 			baseMapper.delete(queryWrapper);
