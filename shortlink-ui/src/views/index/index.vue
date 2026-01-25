@@ -31,7 +31,11 @@ const initCharts = () => {
       title: { text: '近7天访问趋势', left: 'left', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis' },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-      xAxis: { type: 'category', boundaryGap: false, data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+      },
       yAxis: { type: 'value' },
       series: [
         {
@@ -94,7 +98,11 @@ const initCharts = () => {
       title: { text: '访问设备分布', left: 'left', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-      xAxis: { type: 'category', data: ['iOS', 'Android', 'Windows', 'MacOS', 'Linux'], axisTick: { alignWithLabel: true } },
+      xAxis: {
+        type: 'category',
+        data: ['iOS', 'Android', 'Windows', 'MacOS', 'Linux'],
+        axisTick: { alignWithLabel: true }
+      },
       yAxis: { type: 'value' },
       series: [
         {
@@ -183,7 +191,7 @@ onMounted(() => {
         <div class="chart-card glass list-card">
           <div class="card-header">Top 5 热门短链</div>
           <div class="top-list">
-            <div class="list-item" v-for="i in 5" :key="i">
+            <div v-for="i in 5" :key="i" class="list-item">
               <span v-if="i <= 3" class="fire-icon">🔥</span>
               <span class="rank" :class="'rank-' + i">{{ i }}</span>
               <a href="#" class="link-url" target="_blank">https://n.cn/xY7z{{ i }}</a>
@@ -247,7 +255,7 @@ onMounted(() => {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.9);
   transition: transform 0.3s;
-  
+
   &:hover {
     transform: translateY(-5px);
   }
@@ -261,11 +269,23 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  
-  &.blue { background: #ecf5ff; color: #409eff; }
-  &.green { background: #f0f9eb; color: #67c23a; }
-  &.purple { background: #f4f4f5; color: #909399; }
-  &.orange { background: #fdf6ec; color: #e6a23c; }
+
+  &.blue {
+    background: #ecf5ff;
+    color: #409eff;
+  }
+  &.green {
+    background: #f0f9eb;
+    color: #67c23a;
+  }
+  &.purple {
+    background: #f4f4f5;
+    color: #909399;
+  }
+  &.orange {
+    background: #fdf6ec;
+    color: #e6a23c;
+  }
 }
 
 .stat-details {
@@ -345,10 +365,19 @@ onMounted(() => {
   font-weight: 700;
   margin-right: 12px;
   font-size: 12px;
-  
-  &.rank-1 { background: #fee2e2; color: #ef4444; }
-  &.rank-2 { background: #ffedd5; color: #f97316; }
-  &.rank-3 { background: #fef9c3; color: #eab308; }
+
+  &.rank-1 {
+    background: #fee2e2;
+    color: #ef4444;
+  }
+  &.rank-2 {
+    background: #ffedd5;
+    color: #f97316;
+  }
+  &.rank-3 {
+    background: #fef9c3;
+    color: #eab308;
+  }
 }
 
 .fire-icon {

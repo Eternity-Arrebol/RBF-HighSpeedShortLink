@@ -23,6 +23,11 @@ const router = createRouter({
           path: 'links',
           name: 'links',
           component: () => import('@/views/link/index.vue')
+        },
+        {
+          path: 'profile',
+          name: 'profile',
+          component: () => import('@/views/profile/index.vue')
         }
       ]
     },
