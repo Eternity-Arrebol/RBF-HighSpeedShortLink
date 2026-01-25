@@ -423,7 +423,7 @@ onMounted(() => {
                 <template #footer>
                     <div class="dialog-footer">
                         <el-button @click="dialogVisible = false">取消</el-button>
-                        <el-button type="primary" @click="handleSubmit">确定</el-button>
+                        <el-button type="primary" :loading="confirmLoading" @click="handleSubmit">确定</el-button>
                     </div>
                 </template>
             </el-dialog>
