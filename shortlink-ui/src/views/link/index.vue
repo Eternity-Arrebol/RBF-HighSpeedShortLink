@@ -314,8 +314,8 @@ onMounted(() => {
                         <template #default="scope">
                             <div class="info-cell">
                                 <div class="info-icon">
-                                    <el-avatar shape="square" :size="40"
-                                        src="https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a54940382568c9dpng.png" />
+                                    <el-avatar shape="square" :size="30"
+                                        :src="scope.row.favicon || 'https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a54940382568c9dpng.png'" />
                                 </div>
                                 <div class="info-content">
                                     <div class="info-title">{{ scope.row.description || '暂无描述' }}</div>

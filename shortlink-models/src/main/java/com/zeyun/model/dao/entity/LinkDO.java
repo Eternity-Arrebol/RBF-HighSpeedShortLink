@@ -53,6 +53,11 @@ public class LinkDO extends BaseDO {
 	private String originUrl;
 
 	/**
+	 * 网站标识
+	 */
+	private String favicon;
+
+	/**
 	 * 点击次数（最基础统计）
 	 */
 	private Integer clickNum;

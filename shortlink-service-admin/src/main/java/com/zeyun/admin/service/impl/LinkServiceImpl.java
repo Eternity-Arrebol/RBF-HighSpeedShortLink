@@ -5,6 +5,7 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.StrBuilder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -27,7 +28,11 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.redisson.api.RBloomFilter;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -38,7 +43,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
-import java.time.LocalDate;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -70,6 +78,10 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.append("/")
 				.append(shortLinkSuffix)
 				.toString();
+		// 如果失效时间小于当前时间，则抛出异常
+		if (requestParam.getValidDate() != null && requestParam.getValidDate().before(new Date())) {
+			throw new ServiceException(BaseErrorCode.USER_PARAM_ERROR);
+		}
 		LinkDO linkDO = LinkDO.builder()
 				.userId(UserContext.getUserId())
 				.domain(LinkUtil.extractDomain(requestParam.getOriginUrl()))
@@ -78,6 +90,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.originUrl(originUrl)
 				.validDateType(requestParam.getValidDateType())
 				.validDate(requestParam.getValidDate())
+				.favicon(getFavicon(originUrl))
 				.description(requestParam.getDescription())
 				.enableStatus(0)
 				.build();
@@ -110,6 +123,10 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		if (hasLinkDO == null) {
 			throw new ServiceException(BaseErrorCode.NOT_EXIST_LINKS);
 		}
+		// 如果失效时间小于当前时间，则抛出异常
+		if (requestParam.getValidDate() != null && requestParam.getValidDate().before(new Date())) {
+			throw new ServiceException(BaseErrorCode.USER_PARAM_ERROR);
+		}
 		// 使用 LambdaUpdateWrapper 进行部分更新 (避免覆盖 clickNum 等统计字段)
 		LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
 				.eq(LinkDO::getFullShortUrl, requestParam.getFullShortUrl())
@@ -117,6 +134,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.set(LinkDO::getOriginUrl, requestParam.getOriginUrl() != null ? requestParam.getOriginUrl() :
 						hasLinkDO.getOriginUrl())
 				.set(LinkDO::getDomain, LinkUtil.extractDomain(requestParam.getOriginUrl()))
+				.set(LinkDO::getFavicon, getFavicon(requestParam.getOriginUrl()))
 				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() :
 						hasLinkDO.getDescription());
 		// 处理启用状态
@@ -209,19 +227,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			return;
 		}
 
-		// ==================== 3. 布隆过滤器：防止缓存穿透 ====================
-		// 快速判断短链是否可能存在，避免无效请求打到DB
-		if (!bloomFilter.contains(fullShortUrl)) {
-			log.warn("布隆过滤器拦截不存在的短链: {}", fullShortUrl);
-			redirectToNotFound(response);
-			return;
-		}
-
-		// ==================== 4. 空值缓存：防止恶意攻击 ====================
-		// 对于确认不存在的短链，缓存空值避免重复查询DB
-		if (isNullCacheExists(fullShortUrl)) {
-			log.debug("命中空值缓存: {}", fullShortUrl);
-			redirectToNotFound(response);
+		if (!preCheckBefore(fullShortUrl, response)) {
 			return;
 		}
 
@@ -241,6 +247,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 				String retryCache = getCachedOriginalUrl(fullShortUrl);
 				if (retryCache != null) {
+					// 查到了跳转
 					doRedirect(response, retryCache, fullShortUrl, request);
 					return;
 				}
@@ -256,9 +263,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				return;
 			}
 
-			// 再次检查空值缓存
-			if (isNullCacheExists(fullShortUrl)) {
-				redirectToNotFound(response);
+			if (!preCheckBefore(fullShortUrl, response)) {
 				return;
 			}
 
@@ -273,7 +278,16 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			// ==================== 8. 数据校验与缓存回写 ====================
 			if (!isLinkValid(link)) {
 				// 设置空值缓存，防止缓存穿透
-				cacheNullValue(fullShortUrl);
+				try {
+					stringRedisTemplate.opsForValue().set(
+							String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
+							"-",
+							5, // 空值缓存时间（降低至5分钟，减少误判影响）
+							TimeUnit.MINUTES
+					);
+				} catch (Exception e) {
+					log.error("缓存空值失败: {}", fullShortUrl, e);
+				}
 				redirectToNotFound(response);
 				return;
 			}
@@ -302,6 +316,22 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				log.error("释放锁异常", e);
 			}
 		}
+	}
+
+	private boolean preCheckBefore(String fullShortUrl, HttpServletResponse response) throws IOException {
+		// 布隆过滤器：防止缓存穿透
+		if (!bloomFilter.contains(fullShortUrl)) {
+			log.warn("布隆过滤器拦截不存在的短链: {}", fullShortUrl);
+			redirectToNotFound(response);
+			return false;
+		}
+		// 空值缓存：防止恶意攻击
+		if (isNullCacheExists(fullShortUrl)) {
+			log.debug("命中空值缓存: {}", fullShortUrl);
+			redirectToNotFound(response);
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -375,22 +405,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	/**
-	 * 缓存空值（防止缓存穿透）
-	 */
-	private void cacheNullValue(String fullShortUrl) {
-		try {
-			stringRedisTemplate.opsForValue().set(
-					String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
-					"-",
-					5, // 空值缓存时间（降低至5分钟，减少误判影响）
-					TimeUnit.MINUTES
-			);
-		} catch (Exception e) {
-			log.error("缓存空值失败: {}", fullShortUrl, e);
-		}
-	}
-
-	/**
 	 * 缓存短链（带随机TTL，防止缓存雪崩）
 	 */
 	private void cacheLinkWithRandomTTL(String fullShortUrl, String originalUrl, Date validDate) {
@@ -420,7 +434,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	 */
 	private void doRedirect(HttpServletResponse response, String originalUrl,
 							String fullShortUrl, HttpServletRequest request) throws IOException {
-		// 异步记录访问统计（不阻塞主流程）
+		// 异步记录访问统计：由线程池异步执行，统计失败不影响跳转主流程
 		recordStatsAsync(fullShortUrl, request);
 
 		// 执行302重定向
@@ -432,6 +446,23 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	 */
 	private void redirectToNotFound(HttpServletResponse response) throws IOException {
 		response.sendRedirect("/page/notfound");
+	}
+
+	@SneakyThrows
+	private String getFavicon(String url) {
+		URL targetUrl = new URL(url);
+		HttpURLConnection connection = (HttpURLConnection) targetUrl.openConnection();
+		connection.setRequestMethod("GET");
+		connection.connect();
+		int responseCode = connection.getResponseCode();
+		if (HttpURLConnection.HTTP_OK == responseCode) {
+			Document document = Jsoup.connect(url).get();
+			Element faviconLink = document.select("link[rel~=(?i)^(shortcut )?icon]").first();
+			if (faviconLink != null) {
+				return faviconLink.attr("abs:href");
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -447,32 +478,21 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	private void recordStatsAsync(String fullShortUrl, HttpServletRequest request) {
 		statsExecutor.execute(() -> {
-			// TODO: 实现具体统计逻辑
+			// TODO: 实现具体统计逻辑,后续使用mq
+			System.out.println("调用了异步函数,time:" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd " +
+					"HH:mm:ss")));
+			// 点击量统计
+			// TODO: 2026/1/25 redis自增，然后一起写入数据库
+			// 直接写入数据库中
+			UpdateWrapper<LinkDO> updateWrapper = new UpdateWrapper<LinkDO>()
+					.eq("full_short_url", fullShortUrl)
+					.setSql("click_num = click_num + 1");
 			try {
-				// 提取统计信息
-				String ip = LinkUtil.getActualIp(request);
-				String userAgent = request.getHeader("User-Agent");
-				String referer = request.getHeader("Referer");
-
-				// 1. UV/PV统计（HyperLogLog）
-				// 2. 地域分析（IP解析）
-				// 3. 设备分析（User-Agent解析）
-				// 4. 来源分析（Referer）
-
-				log.info("记录访问统计: url={}, ip={}, ua={}", fullShortUrl, ip, userAgent);
-
-				// 示例：使用Redis HyperLogLog统计UV
-				String uvKey = "stats:uv:" + fullShortUrl + ":" + LocalDate.now();
-				// stringRedisTemplate.opsForHyperLogLog().add(uvKey, ip);
-
-				// 示例：使用Redis计数器统计PV
-				String pvKey = "stats:pv:" + fullShortUrl + ":" + LocalDate.now();
-				// stringRedisTemplate.opsForValue().increment(pvKey);
-
+				baseMapper.update(null, updateWrapper);
 			} catch (Exception e) {
-				// 统计失败不影响主流程，仅记录日志
-				log.error("记录访问统计失败: {}", fullShortUrl, e);
+				log.error("异步更新点击量失败，短链接: {}", fullShortUrl, e);
 			}
+
 		});
 	}
 
