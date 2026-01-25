@@ -49,6 +49,7 @@ public class LinkUtil {
             ipAddress = request.getHeader("HTTP_X_FORWARDED_FOR");
         }
         if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            // 0:0:0:0:0:0:0:1 本地IP ipv6
             ipAddress = request.getRemoteAddr();
         }
         return ipAddress;

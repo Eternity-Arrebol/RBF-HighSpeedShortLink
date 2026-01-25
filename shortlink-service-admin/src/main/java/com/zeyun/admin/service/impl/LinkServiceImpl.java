@@ -45,8 +45,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -477,10 +475,42 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	private ThreadPoolExecutor statsExecutor;
 
 	private void recordStatsAsync(String fullShortUrl, HttpServletRequest request) {
+		String ip = null;
+		String os = null;
+		String browser = null;
+		String device = null;
+		String network = null;
+		try {
+			ip = LinkUtil.getActualIp(request);
+			if (ip != null && ip.contains(",")) {
+				ip = ip.split(",")[0].trim();
+			}
+			os = LinkUtil.getOs(request);
+			browser = LinkUtil.getBrowser(request);
+			device = LinkUtil.getDevice(request);
+			network = LinkUtil.getNetwork(request);
+		} catch (Exception e) {
+			log.error("提取访问统计信息失败，短链接: {}", fullShortUrl, e);
+		}
+		String finalIp = ip;
+		String finalOs = os;
+		String finalBrowser = browser;
+		String finalDevice = device;
+		String finalNetwork = network;
 		statsExecutor.execute(() -> {
-			// TODO: 实现具体统计逻辑,后续使用mq
-			System.out.println("调用了异步函数,time:" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd " +
-					"HH:mm:ss")));
+			try {
+				LinkAccessDO linkAccessDO = LinkAccessDO.builder()
+						.fullShortUrl(fullShortUrl)
+						.ip(finalIp)
+						.os(finalOs)
+						.browser(finalBrowser)
+						.device(finalDevice)
+						.network(finalNetwork)
+						.build();
+				linkAccessIpMapper.insert(linkAccessDO);
+			} catch (Exception e) {
+				log.error("异步写入访问记录失败，短链接: {}", fullShortUrl, e);
+			}
 			// 点击量统计
 			// TODO: 2026/1/25 redis自增，然后一起写入数据库
 			// 直接写入数据库中
