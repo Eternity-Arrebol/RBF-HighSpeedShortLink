@@ -75,6 +75,7 @@ public class LinkAccessServiceImpl
 		List<StatsNameValueRespDTO> timeSlotDistribution = buildTimeSlotDistribution(baseMapper.selectHourPv(userId, startOfDay, startOfTomorrow));
 		List<StatsNameValueRespDTO> deviceDistribution = baseMapper.selectDeviceDistribution(userId, startOfDay, startOfTomorrow);
 		List<StatsTopLinkRespDTO> topLinks = baseMapper.selectTopLinks(userId, startOfDay, startOfTomorrow, 5);
+		List<StatsNameValueRespDTO> topIps = baseMapper.selectTopIps(userId, startOfDay, startOfTomorrow, 10);
 
 		StatsDashboardRespDTO result = StatsDashboardRespDTO.builder()
 				.date(dayStr)
@@ -87,6 +88,7 @@ public class LinkAccessServiceImpl
 				.timeSlotDistribution(timeSlotDistribution)
 				.deviceDistribution(deviceDistribution)
 				.topLinks(topLinks)
+				.topIps(topIps)
 				.build();
 
 		stringRedisTemplate.opsForValue().set(cacheKey, JSON.toJSONString(result), 2, TimeUnit.DAYS);

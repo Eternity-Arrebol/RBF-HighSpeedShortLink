@@ -105,6 +105,22 @@ public interface LinkAccessIpMapper extends BaseMapper<LinkAccessDO> {
 	List<StatsNameValueRespDTO> selectDeviceDistribution(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end);
 
 	@Select("""
+			SELECT ip AS name,
+			       COUNT(1) AS value
+			FROM t_link_access a
+			JOIN t_link l ON a.full_short_url = l.full_short_url
+			WHERE a.del_flag = 0
+			  AND l.del_flag = 0
+			  AND l.user_id = #{userId}
+			  AND a.create_time >= #{start}
+			  AND a.create_time < #{end}
+			GROUP BY ip
+			ORDER BY value DESC
+			LIMIT #{limit}
+			""")
+	List<StatsNameValueRespDTO> selectTopIps(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end, @Param("limit") Integer limit);
+
+	@Select("""
 			SELECT a.full_short_url AS fullShortUrl,
 			       MAX(l.favicon) AS favicon,
 			       COUNT(1) AS pv,

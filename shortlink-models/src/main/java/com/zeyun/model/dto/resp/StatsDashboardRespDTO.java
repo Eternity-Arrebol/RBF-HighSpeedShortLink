@@ -57,4 +57,9 @@ public class StatsDashboardRespDTO {
 	 * Top 热门短链
 	 */
 	private List<StatsTopLinkRespDTO> topLinks;
+
+	/**
+	 * Top 10 IP 访问排名
+	 */
+	private List<StatsNameValueRespDTO> topIps;
 }
