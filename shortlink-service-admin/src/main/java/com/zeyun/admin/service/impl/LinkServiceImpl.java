@@ -80,7 +80,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.toString();
 		// 如果失效时间小于当前时间，则抛出异常
 		if (requestParam.getValidDate() != null && requestParam.getValidDate().before(new Date())) {
-			throw new ServiceException(BaseErrorCode.USER_PARAM_ERROR);
+			throw new ServiceException(BaseErrorCode.TIME_OUT_OF_RANGE);
 		}
 		LinkDO linkDO = LinkDO.builder()
 				.userId(UserContext.getUserId())
@@ -125,7 +125,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		}
 		// 如果失效时间小于当前时间，则抛出异常
 		if (requestParam.getValidDate() != null && requestParam.getValidDate().before(new Date())) {
-			throw new ServiceException(BaseErrorCode.USER_PARAM_ERROR);
+			throw new ServiceException(BaseErrorCode.TIME_OUT_OF_RANGE);
 		}
 		// 使用 LambdaUpdateWrapper 进行部分更新 (避免覆盖 clickNum 等统计字段)
 		LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)

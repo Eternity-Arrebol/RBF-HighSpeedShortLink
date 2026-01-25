@@ -64,6 +64,7 @@ public enum BaseErrorCode {
 	USER_PARAM_ERROR("2_03_001", "user parameter error"),
 	/* --------------------- 用户端 业务异常（2_05xxx） --------------------- */
 	NOT_EXIST_LINKS("2_05_001", "links does not exist"),
+	TIME_OUT_OF_RANGE("2_05_001", "time out of range"),
 
 	/* ==================== 第三方服务异常（3_xxxx） ==================== */
 	THIRD_PARTY_SERVICE_ERROR("3_00_001", "third party service error"),
