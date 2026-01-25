@@ -63,7 +63,7 @@ public class LinkDO extends BaseDO {
 	private Integer clickNum;
 
 	/**
-	 * 启用状态：0-启用，1-禁用
+	 * 启用状态：0-启用，1-禁用，2-已过期
 	 */
 	private Integer enableStatus;
 

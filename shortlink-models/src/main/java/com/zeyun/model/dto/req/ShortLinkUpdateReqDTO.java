@@ -22,7 +22,7 @@ public class ShortLinkUpdateReqDTO {
 	private String originUrl;
 
 	/**
-	 * 启用状态：0-启用，1-禁用
+	 * 启用状态：0-启用，1-禁用，2-已过期
 	 */
 	private Integer enableStatus;
 

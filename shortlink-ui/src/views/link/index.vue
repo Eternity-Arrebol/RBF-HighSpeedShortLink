@@ -158,7 +158,7 @@ const handleEdit = (row) => {
     formData.description = row.description
     formData.validDateType = row.validDateType
     formData.validDate = row.validDate || null
-    formData.enableStatus = row.enableStatus
+    formData.enableStatus = row.enableStatus === 2 ? 1 : row.enableStatus
 }
 
 const handleSubmit = async () => {
@@ -383,8 +383,24 @@ onMounted(() => {
                     </el-table-column>
                     <el-table-column label="状态" width="100" align="center">
                         <template #default="scope">
-                            <el-tag :type="scope.row.enableStatus === 0 ? 'success' : 'danger'" effect="light" round>
-                                {{ scope.row.enableStatus === 0 ? '启用' : '禁用' }}
+                            <el-tag
+                                :type="
+                                    scope.row.enableStatus === 0
+                                        ? 'success'
+                                        : scope.row.enableStatus === 2
+                                            ? 'warning'
+                                            : 'danger'
+                                "
+                                effect="light"
+                                round
+                            >
+                                {{
+                                    scope.row.enableStatus === 0
+                                        ? '启用'
+                                        : scope.row.enableStatus === 2
+                                            ? '已过期'
+                                            : '禁用'
+                                }}
                             </el-tag>
                         </template>
                     </el-table-column>

@@ -138,6 +138,9 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		// 处理启用状态
 		Integer newEnableStatus = requestParam.getEnableStatus() != null ? requestParam.getEnableStatus() :
 				hasLinkDO.getEnableStatus();
+		if (Integer.valueOf(2).equals(hasLinkDO.getEnableStatus()) && requestParam.getEnableStatus() == null) {
+			newEnableStatus = 0;
+		}
 		updateWrapper.set(LinkDO::getEnableStatus, newEnableStatus);
 		// 处理有效期逻辑
 		Integer newValidDateType = requestParam.getValidDateType() != null ? requestParam.getValidDateType() :
@@ -206,6 +209,17 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
 				.eq(LinkDO::getUserId, UserContext.getUserId());
 		IPage<LinkDO> resultPage = baseMapper.selectPage(page, queryWrapper);
+		Date now = new Date();
+		for (LinkDO each : resultPage.getRecords()) {
+			Date validDate = each.getValidDate();
+			if (validDate != null && validDate.before(now) && !Integer.valueOf(2).equals(each.getEnableStatus())) {
+				each.setEnableStatus(2);
+				baseMapper.update(null, Wrappers.lambdaUpdate(LinkDO.class)
+						.eq(LinkDO::getId, each.getId())
+						.eq(LinkDO::getUserId, UserContext.getUserId())
+						.set(LinkDO::getEnableStatus, 2));
+			}
+		}
 		return resultPage.convert(each -> BeanUtil.toBean(each, ShortLinkListRespDTO.class));
 	}
 
@@ -268,23 +282,43 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			// ==================== 7. 查询数据库 ====================
 			LambdaQueryWrapper<LinkDO> wrapper = Wrappers.lambdaQuery(LinkDO.class)
 					.eq(LinkDO::getFullShortUrl, fullShortUrl)
-					.eq(LinkDO::getDelFlag, 0)          // 未删除
-					.eq(LinkDO::getEnableStatus, 0);    // 已启用
+					.eq(LinkDO::getDelFlag, 0);          // 未删除
 
 			LinkDO link = baseMapper.selectOne(wrapper);
 
 			// ==================== 8. 数据校验与缓存回写 ====================
-			if (!isLinkValid(link)) {
-				// 设置空值缓存，防止缓存穿透
+			if (link == null) {
 				try {
 					stringRedisTemplate.opsForValue().set(
 							String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
 							"-",
-							5, // 空值缓存时间（降低至5分钟，减少误判影响）
+							5,
 							TimeUnit.MINUTES
 					);
 				} catch (Exception e) {
 					log.error("缓存空值失败: {}", fullShortUrl, e);
+				}
+				redirectToNotFound(response);
+				return;
+			}
+
+			if (Integer.valueOf(1).equals(link.getEnableStatus()) || Integer.valueOf(2).equals(link.getEnableStatus())) {
+				redirectToNotFound(response);
+				return;
+			}
+
+			Date validDate = link.getValidDate();
+			if (validDate != null && validDate.before(new Date())) {
+				if (!Integer.valueOf(2).equals(link.getEnableStatus())) {
+					baseMapper.update(null, Wrappers.lambdaUpdate(LinkDO.class)
+							.eq(LinkDO::getId, link.getId())
+							.set(LinkDO::getEnableStatus, 2));
+					link.setEnableStatus(2);
+				}
+				try {
+					stringRedisTemplate.delete(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
+				} catch (Exception e) {
+					log.error("删除短链接缓存失败: {}", fullShortUrl, e);
 				}
 				redirectToNotFound(response);
 				return;
