@@ -9,9 +9,9 @@ import Left from './left/index.vue'
     </el-aside>
     <el-container class="main-container">
       <el-main class="layout-main">
-        <router-view v-slot="{ Component }">
+        <router-view v-slot="{ Component, route }">
           <transition name="fade-transform" mode="out-in">
-            <component :is="Component" class="page-surface" />
+            <component :is="Component" :key="route.fullPath" class="page-surface" />
           </transition>
         </router-view>
       </el-main>
