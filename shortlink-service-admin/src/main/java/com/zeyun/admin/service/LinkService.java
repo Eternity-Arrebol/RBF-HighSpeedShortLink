@@ -32,7 +32,7 @@ public interface LinkService extends IService<LinkDO> {
 	/**
 	 * 分页获取短链接列表
 	 */
-	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize);
+	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes, String orderAsc);
 
 	/**
 	 * 重定向短链接

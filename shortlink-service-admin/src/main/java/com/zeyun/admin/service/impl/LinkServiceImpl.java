@@ -204,10 +204,24 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	@Override
-	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize) {
+	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes, String orderAsc) {
 		Page<LinkDO> page = new Page<>(pageNum, pageSize);
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
 				.eq(LinkDO::getUserId, UserContext.getUserId());
+		if (orderDes != null) {
+			if ("click_num".equals(orderDes)) {
+				queryWrapper.orderByDesc(LinkDO::getClickNum);
+			} else if ("create_time".equals(orderDes)) {
+				queryWrapper.orderByDesc(LinkDO::getCreateTime);
+			}
+		}
+		if (orderAsc != null) {
+			if ("click_num".equals(orderAsc)) {
+				queryWrapper.orderByAsc(LinkDO::getClickNum);
+			} else if ("create_time".equals(orderAsc)) {
+				queryWrapper.orderByAsc(LinkDO::getCreateTime);
+			}
+		}
 		IPage<LinkDO> resultPage = baseMapper.selectPage(page, queryWrapper);
 		Date now = new Date();
 		for (LinkDO each : resultPage.getRecords()) {

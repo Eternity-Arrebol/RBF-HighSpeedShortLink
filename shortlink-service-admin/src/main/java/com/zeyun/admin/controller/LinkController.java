@@ -62,8 +62,10 @@ public class LinkController {
 	 * 分页查询短链接
 	 */
 	@GetMapping("/v1/url/list")
-	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum, @RequestParam(
-			"pageSize") Integer pageSize) {
-		return R.success(linkService.listShortUrl(pageNum, pageSize));
+	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum,
+													   @RequestParam("pageSize") Integer pageSize,
+													   @RequestParam(value = "orderDes", required = false) String orderDes,
+													   @RequestParam(value = "orderAsc", required = false) String orderAsc) {
+		return R.success(linkService.listShortUrl(pageNum, pageSize, orderDes, orderAsc));
 	}
 }
