@@ -40,5 +40,12 @@ export default {
       method: 'get',
       params: { url }
     })
+  },
+  getDashboardStats(params) {
+    return request({
+      url: '/v1/stats/dashboard',
+      method: 'get',
+      params
+    })
   }
 }

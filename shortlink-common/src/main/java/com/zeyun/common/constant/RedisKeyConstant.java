@@ -29,4 +29,9 @@ public class RedisKeyConstant {
 	 * 短链接跳转锁标识
 	 */
 	public static final String LOCK_GOTO_SHORT_LINK_KEY = "short-link:lock:goto:%s";
+
+	/**
+	 * 首页仪表盘统计缓存标识（按用户和日期分区）
+	 */
+	public static final String STATS_DASHBOARD_KEY = "short-link:stats:dashboard:%s:%s";
 }
