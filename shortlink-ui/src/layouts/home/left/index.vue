@@ -42,7 +42,7 @@ const goToProfile = () => {
         <div class="sidebar-logo-container">
             <router-link to="/" class="sidebar-logo-link">
                 <div class="logo-icon">
-                    <el-image src="/src/assets/lightning.png" :fit="fit" />
+                    <el-image src="/src/assets/lightning.png" />
                 </div>
                 <h1 class="sidebar-title">RBF高性能短链系统</h1>
             </router-link>
