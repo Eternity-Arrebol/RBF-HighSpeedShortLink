@@ -1,25 +1,94 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { DataAnalysis, Link, View, Mouse, Odometer, Monitor } from '@element-plus/icons-vue'
+import { Link, View, Mouse, Odometer, RefreshRight } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
 import * as echarts from 'echarts'
 
-const router = useRouter()
 const loading = ref(false)
+const refreshLoading = ref(false)
 const totalLinks = ref(0)
+const todayPv = ref(0)
+const totalPv = ref(0)
+const avgCost = ref('-')
+const topLinks = ref([])
 const lineChartRef = ref(null)
 const pieChartRef = ref(null)
 const barChartRef = ref(null)
+const lineChartInstance = ref(null)
+const pieChartInstance = ref(null)
+const barChartInstance = ref(null)
+
+const defaultFavicon = new URL('@/assets/default_favicon.svg', import.meta.url).href
+
+const updateCharts = (stats) => {
+  if (!stats) return
+
+  if (lineChartInstance.value) {
+    const xAxisData = (stats.last7Days || []).map((d) => d.day)
+    const pvData = (stats.last7Days || []).map((d) => d.pv || 0)
+    const uvData = (stats.last7Days || []).map((d) => d.uv || 0)
+    lineChartInstance.value.setOption({
+      xAxis: { data: xAxisData },
+      series: [{ data: pvData }, { data: uvData }]
+    })
+  }
+
+  if (pieChartInstance.value) {
+    pieChartInstance.value.setOption({
+      series: [
+        {
+          data: (stats.timeSlotDistribution || []).map((d) => ({
+            value: d.value || 0,
+            name: d.name
+          }))
+        }
+      ]
+    })
+  }
+
+  if (barChartInstance.value) {
+    const xAxisData = (stats.deviceDistribution || []).map((d) => d.name)
+    const seriesData = (stats.deviceDistribution || []).map((d) => d.value || 0)
+    barChartInstance.value.setOption({
+      xAxis: { data: xAxisData },
+      series: [{ data: seriesData }]
+    })
+  }
+}
 
 const fetchStats = async () => {
   try {
-    const res = await linkApi.getShortLinkPage({ pageNum: 1, pageSize: 1 })
-    totalLinks.value = res?.total || 0
+    loading.value = true
+    const res = await linkApi.getDashboardStats()
+    totalLinks.value = res?.totalLinks || 0
+    todayPv.value = res?.todayPv || 0
+    totalPv.value = res?.totalPv || 0
+    topLinks.value = res?.topLinks || []
+    updateCharts(res)
   } catch (error) {
     console.error(error)
     ElMessage.error('获取统计数据失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const refreshStats = async () => {
+  try {
+    refreshLoading.value = true
+    const res = await linkApi.getDashboardStats({ refresh: true })
+    totalLinks.value = res?.totalLinks || 0
+    todayPv.value = res?.todayPv || 0
+    totalPv.value = res?.totalPv || 0
+    topLinks.value = res?.topLinks || []
+    updateCharts(res)
+    ElMessage.success('已刷新')
+  } catch (error) {
+    console.error(error)
+    ElMessage.error('刷新失败')
+  } finally {
+    refreshLoading.value = false
   }
 }
 
@@ -27,14 +96,16 @@ const initCharts = () => {
   // 1. Line Chart - Click Trend
   if (lineChartRef.value) {
     const lineChart = echarts.init(lineChartRef.value)
+    lineChartInstance.value = lineChart
     lineChart.setOption({
       title: { text: '近7天访问趋势', left: 'left', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis' },
+      legend: { data: ['PV', 'UV'], right: 0, top: 0 },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
       xAxis: {
         type: 'category',
         boundaryGap: false,
-        data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+        data: []
       },
       yAxis: { type: 'value' },
       series: [
@@ -42,7 +113,7 @@ const initCharts = () => {
           name: 'PV',
           type: 'line',
           smooth: true,
-          data: [120, 132, 101, 134, 90, 230, 210],
+          data: [],
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: 'rgba(64, 158, 255, 0.5)' },
@@ -55,7 +126,7 @@ const initCharts = () => {
           name: 'UV',
           type: 'line',
           smooth: true,
-          data: [220, 182, 191, 234, 290, 330, 310],
+          data: [],
           itemStyle: { color: '#67c23a' }
         }
       ]
@@ -66,6 +137,7 @@ const initCharts = () => {
   // 2. Pie Chart - Access Source
   if (pieChartRef.value) {
     const pieChart = echarts.init(pieChartRef.value)
+    pieChartInstance.value = pieChart
     pieChart.setOption({
       title: { text: '访问时间段分布', left: 'center', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'item' },
@@ -79,12 +151,7 @@ const initCharts = () => {
           itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
           label: { show: false, position: 'center' },
           emphasis: { label: { show: true, fontSize: 20, fontWeight: 'bold' } },
-          data: [
-            { value: 300, name: '0-6点' },
-            { value: 735, name: '6-12点' },
-            { value: 580, name: '12-18点' },
-            { value: 484, name: '18-24点' }
-          ]
+          data: []
         }
       ]
     })
@@ -94,13 +161,14 @@ const initCharts = () => {
   // 3. Bar Chart - Device Distribution
   if (barChartRef.value) {
     const barChart = echarts.init(barChartRef.value)
+    barChartInstance.value = barChart
     barChart.setOption({
       title: { text: '访问设备分布', left: 'left', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
       xAxis: {
         type: 'category',
-        data: ['iOS', 'Android', 'Windows', 'MacOS', 'Linux'],
+        data: [],
         axisTick: { alignWithLabel: true }
       },
       yAxis: { type: 'value' },
@@ -109,7 +177,7 @@ const initCharts = () => {
           name: 'Direct',
           type: 'bar',
           barWidth: '60%',
-          data: [320, 332, 301, 334, 390],
+          data: [],
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: '#83bff6' },
@@ -125,8 +193,8 @@ const initCharts = () => {
 }
 
 onMounted(() => {
-  fetchStats()
   initCharts()
+  fetchStats()
 })
 </script>
 
@@ -150,7 +218,7 @@ onMounted(() => {
           </div>
           <div class="stat-details">
             <div class="stat-label">今日点击</div>
-            <div class="stat-value">2,845</div>
+            <div class="stat-value">{{ todayPv }}</div>
           </div>
         </div>
         <div class="stat-card glass">
@@ -159,7 +227,7 @@ onMounted(() => {
           </div>
           <div class="stat-details">
             <div class="stat-label">累计PV</div>
-            <div class="stat-value">182.5K</div>
+            <div class="stat-value">{{ totalPv }}</div>
           </div>
         </div>
         <div class="stat-card glass">
@@ -168,8 +236,14 @@ onMounted(() => {
           </div>
           <div class="stat-details">
             <div class="stat-label">平均耗时</div>
-            <div class="stat-value">124ms</div>
+            <div class="stat-value">{{ avgCost }}</div>
           </div>
+        </div>
+        <div class="stat-card glass refresh-card">
+          <el-button :loading="refreshLoading" type="primary" @click="refreshStats">
+            <el-icon><RefreshRight /></el-icon>
+            刷新
+          </el-button>
         </div>
       </div>
 
@@ -186,18 +260,19 @@ onMounted(() => {
       <!-- Charts Row 2 -->
       <div class="charts-row">
         <div class="chart-card glass sub-chart">
-          <div ref="barChartRef" class="chart-container"></div>
-        </div>
-        <div class="chart-card glass list-card">
           <div class="card-header">Top 5 热门短链</div>
           <div class="top-list">
-            <div v-for="i in 5" :key="i" class="list-item">
-              <span v-if="i <= 3" class="fire-icon">🔥</span>
-              <span class="rank" :class="'rank-' + i">{{ i }}</span>
-              <a href="#" class="link-url" target="_blank">https://n.cn/xY7z{{ i }}</a>
-              <span class="link-views">{{ 1000 - i * 50 }} 访问</span>
+            <div v-for="(item, idx) in topLinks" :key="item.fullShortUrl" class="list-item">
+              <span v-if="idx + 1 <= 3" class="fire-icon">🔥</span>
+              <span class="rank" :class="'rank-' + (idx + 1)">{{ idx + 1 }}</span>
+              <img :src="item.favicon || defaultFavicon" class="favicon" alt="" />
+              <a :href="item.fullShortUrl" class="link-url" target="_blank">{{ item.fullShortUrl }}</a>
+              <span class="link-views">PV {{ item.pv || 0 }} / UV {{ item.uv || 0 }}</span>
             </div>
           </div>
+        </div>
+        <div class="chart-card glass sub-chart">
+          <div ref="barChartRef" class="chart-container"></div>
         </div>
       </div>
     </div>
@@ -243,7 +318,7 @@ onMounted(() => {
 /* Stats Cards */
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 1fr) auto;
   gap: 20px;
 }
 
@@ -259,6 +334,10 @@ onMounted(() => {
   &:hover {
     transform: translateY(-5px);
   }
+}
+
+.refresh-card {
+  justify-content: center;
 }
 
 .stat-icon-wrapper {
@@ -383,6 +462,14 @@ onMounted(() => {
 .fire-icon {
   margin-right: 4px;
   font-size: 14px;
+}
+
+.favicon {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  border-radius: 4px;
+  object-fit: contain;
 }
 
 .link-url {

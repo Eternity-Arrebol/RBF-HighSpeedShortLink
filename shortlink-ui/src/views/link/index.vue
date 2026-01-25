@@ -14,6 +14,7 @@ import {
 } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import defaultFavicon from '@/assets/default_favicon.svg'
 
 const tableData = ref([])
 const total = ref(0)
@@ -343,9 +344,7 @@ onMounted(() => {
                         <template #default="scope">
                             <div class="info-cell">
                                 <div class="info-icon">
-                                    <el-avatar shape="square" :size="30" :src="scope.row.favicon ||
-                                        'https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a54940382568c9dpng.png'
-                                        " />
+                                    <el-avatar shape="square" :size="30" :src="scope.row.favicon || defaultFavicon" />
                                 </div>
                                 <div class="info-content">
                                     <div class="info-title">{{ scope.row.description || '暂无描述' }}</div>
@@ -360,7 +359,7 @@ onMounted(() => {
                                 <div class="short-url-wrapper">
                                     <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
                                         scope.row.fullShortUrl
-                                        }}</a>
+                                    }}</a>
                                     <el-icon class="copy-icon" @click.stop="copyText(scope.row.fullShortUrl)">
                                         <CopyDocument />
                                     </el-icon>
@@ -383,17 +382,12 @@ onMounted(() => {
                     </el-table-column>
                     <el-table-column label="状态" width="100" align="center">
                         <template #default="scope">
-                            <el-tag
-                                :type="
-                                    scope.row.enableStatus === 0
-                                        ? 'success'
-                                        : scope.row.enableStatus === 2
-                                            ? 'warning'
-                                            : 'danger'
-                                "
-                                effect="light"
-                                round
-                            >
+                            <el-tag :type="scope.row.enableStatus === 0
+                                ? 'success'
+                                : scope.row.enableStatus === 2
+                                    ? 'warning'
+                                    : 'danger'
+                                " effect="light" round>
                                 {{
                                     scope.row.enableStatus === 0
                                         ? '启用'
