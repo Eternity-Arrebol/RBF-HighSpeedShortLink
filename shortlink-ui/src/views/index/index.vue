@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Link, View, Mouse, Odometer, RefreshRight } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
@@ -24,6 +24,28 @@ const defaultFavicon = new URL('@/assets/default_favicon.svg', import.meta.url).
 
 let destroyed = false
 
+const axisNumberFormatter = new Intl.NumberFormat('zh-CN')
+const measureTextWidth = (text, font) => {
+    const canvas = measureTextWidth.canvas || (measureTextWidth.canvas = document.createElement('canvas'))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return text.length * 8
+    ctx.font = font || '12px sans-serif'
+    return ctx.measureText(text).width
+}
+
+const computeTimeChartGridLeft = (values) => {
+    const el = timeChartRef.value
+    if (!el) return 56
+    const maxValue = Math.max(0, ...(values || []).map((v) => (typeof v === 'number' ? v : Number(v) || 0)))
+    const maxLabel = axisNumberFormatter.format(maxValue)
+    const maxLabelWidth = measureTextWidth(maxLabel, '12px sans-serif')
+    const idealLeft = Math.ceil(maxLabelWidth + 22)
+    const minLeft = 56
+    const maxLeft = Math.floor(el.clientWidth * 0.45)
+    const left = Math.max(minLeft, idealLeft)
+    return maxLeft > 0 ? Math.min(left, maxLeft) : left
+}
+
 const handleLineResize = () => {
     if (lineChartInstance.value) {
         lineChartInstance.value.resize()
@@ -39,6 +61,10 @@ const handleDeviceResize = () => {
 const handleTimeResize = () => {
     if (timeChartInstance.value) {
         timeChartInstance.value.resize()
+        const option = timeChartInstance.value.getOption()
+        const seriesData = option?.series?.[0]?.data || []
+        const gridLeft = computeTimeChartGridLeft(seriesData)
+        timeChartInstance.value.setOption({ grid: { left: gridLeft } })
     }
 }
 
@@ -114,8 +140,16 @@ const updateCharts = (stats) => {
     if (timeChartInstance.value) {
         const xAxisData = (stats.timeSlotDistribution || []).map((d) => d.name)
         const seriesData = (stats.timeSlotDistribution || []).map((d) => d.value || 0)
+        const gridLeft = computeTimeChartGridLeft(seriesData)
         timeChartInstance.value.setOption({
+            grid: { left: gridLeft },
             xAxis: { data: xAxisData },
+            yAxis: {
+                axisLabel: {
+                    color: '#606266',
+                    formatter: (value) => axisNumberFormatter.format(value)
+                }
+            },
             series: [{ data: seriesData }]
         })
     }
@@ -245,7 +279,7 @@ const initCharts = () => {
                 borderWidth: 1,
                 textStyle: { color: '#303133' }
             },
-            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            grid: { left: 56, right: 24, bottom: 24, containLabel: true },
             xAxis: {
                 type: 'category',
                 data: [],
@@ -254,9 +288,7 @@ const initCharts = () => {
             },
             yAxis: {
                 type: 'value',
-                interval: 5,
-                minInterval: 5,
-                axisLabel: { color: '#606266' },
+                axisLabel: { color: '#606266', formatter: (value) => axisNumberFormatter.format(value) },
                 splitLine: { lineStyle: { color: 'rgba(0, 0, 0, 0.06)' } }
             },
             series: [
