@@ -504,19 +504,23 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		response.sendRedirect("/page/notfound");
 	}
 
-	@SneakyThrows
+	// @SneakyThrows
 	private String getFavicon(String url) {
-		URL targetUrl = new URL(url);
-		HttpURLConnection connection = (HttpURLConnection) targetUrl.openConnection();
-		connection.setRequestMethod("GET");
-		connection.connect();
-		int responseCode = connection.getResponseCode();
-		if (HttpURLConnection.HTTP_OK == responseCode) {
-			Document document = Jsoup.connect(url).get();
-			Element faviconLink = document.select("link[rel~=(?i)^(shortcut )?icon]").first();
-			if (faviconLink != null) {
-				return faviconLink.attr("abs:href");
+		try {
+			URL targetUrl = new URL(url);
+			HttpURLConnection connection = (HttpURLConnection) targetUrl.openConnection();
+			connection.setRequestMethod("GET");
+			connection.connect();
+			int responseCode = connection.getResponseCode();
+			if (HttpURLConnection.HTTP_OK == responseCode) {
+				Document document = Jsoup.connect(url).get();
+				Element faviconLink = document.select("link[rel~=(?i)^(shortcut )?icon]").first();
+				if (faviconLink != null) {
+					return faviconLink.attr("abs:href");
+				}
 			}
+		} catch (IOException e) {
+			log.error("获取网站图标异常: {}", url);
 		}
 		return null;
 	}
