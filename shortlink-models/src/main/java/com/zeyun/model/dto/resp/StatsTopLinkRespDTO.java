@@ -2,9 +2,13 @@ package com.zeyun.model.dto.resp;
 
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class StatsTopLinkRespDTO {
 	/**
 	 * 完整短链接
@@ -25,4 +29,9 @@ public class StatsTopLinkRespDTO {
 	 * UV
 	 */
 	private Long uv;
+
+	/**
+	 * 描述
+	 */
+	private String description;
 }

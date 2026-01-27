@@ -13,6 +13,7 @@ import com.zeyun.model.dto.resp.StatsDayTrendRespDTO;
 import com.zeyun.model.dto.resp.StatsHourCountRespDTO;
 import com.zeyun.model.dto.resp.StatsNameValueRespDTO;
 import com.zeyun.model.dto.resp.StatsTopLinkRespDTO;
+import com.zeyun.model.dto.resp.StatsTodayChartsRespDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -42,9 +43,9 @@ public class LinkAccessServiceImpl
 	private final LinkMapper linkMapper;
 
 	@Override
-	public StatsDashboardRespDTO dashboard(String date, boolean refresh) {
+	public StatsDashboardRespDTO dashboard(boolean refresh) {
 		Long userId = UserContext.getUserId();
-		LocalDate day = (date == null || date.isBlank()) ? LocalDate.now(ZONE_ID) : LocalDate.parse(date, DAY_FORMATTER);
+		LocalDate day = LocalDate.now(ZONE_ID);
 		String dayStr = day.format(DAY_FORMATTER);
 		String cacheKey = String.format(STATS_DASHBOARD_KEY, userId, dayStr);
 
@@ -57,31 +58,24 @@ public class LinkAccessServiceImpl
 			}
 		}
 
-		Date startOfDay = Date.from(day.atStartOfDay(ZONE_ID).toInstant());
-		Date startOfTomorrow = Date.from(day.plusDays(1).atStartOfDay(ZONE_ID).toInstant());
+		Date now = new Date();
 		Date startOfLast7Days = Date.from(day.minusDays(6).atStartOfDay(ZONE_ID).toInstant());
-
 		Long totalLinks = linkMapper.selectCount(
 				new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<LinkDO>()
 						.eq(LinkDO::getUserId, userId)
 		);
-
-		Long todayPv = baseMapper.countPvBetween(userId, startOfDay, startOfTomorrow);
-		Long todayUv = baseMapper.countUvBetween(userId, startOfDay, startOfTomorrow);
 		Long totalPv = baseMapper.countTotalPv(userId);
 		Long totalUv = baseMapper.countTotalUv(userId);
 
-		List<StatsDayTrendRespDTO> last7Days = fillLast7Days(day, baseMapper.selectDayTrend(userId, startOfLast7Days, startOfTomorrow));
-		List<StatsNameValueRespDTO> timeSlotDistribution = buildTimeSlotDistribution(baseMapper.selectHourPv(userId, startOfDay, startOfTomorrow));
-		List<StatsNameValueRespDTO> deviceDistribution = baseMapper.selectDeviceDistribution(userId, startOfDay, startOfTomorrow);
-		List<StatsTopLinkRespDTO> topLinks = baseMapper.selectTopLinks(userId, startOfDay, startOfTomorrow, 5);
-		List<StatsNameValueRespDTO> topIps = baseMapper.selectTopIps(userId, startOfDay, startOfTomorrow, 10);
+		List<StatsDayTrendRespDTO> last7Days = fillLast7Days(day, baseMapper.selectDayTrend(userId, startOfLast7Days, now));
+		List<StatsNameValueRespDTO> timeSlotDistribution = buildTimeSlotDistribution(baseMapper.selectHourPvTotal(userId));
+		List<StatsNameValueRespDTO> deviceDistribution = baseMapper.selectDeviceDistributionTotal(userId);
+		List<StatsTopLinkRespDTO> topLinks = baseMapper.selectTopLinksTotal(userId, 5);
+		List<StatsNameValueRespDTO> topIps = baseMapper.selectTopIpsTotal(userId, 10);
 
 		StatsDashboardRespDTO result = StatsDashboardRespDTO.builder()
 				.date(dayStr)
 				.totalLinks(defaultLong(totalLinks))
-				.todayPv(defaultLong(todayPv))
-				.todayUv(defaultLong(todayUv))
 				.totalPv(defaultLong(totalPv))
 				.totalUv(defaultLong(totalUv))
 				.last7Days(last7Days)
@@ -91,8 +85,29 @@ public class LinkAccessServiceImpl
 				.topIps(topIps)
 				.build();
 
-		stringRedisTemplate.opsForValue().set(cacheKey, JSON.toJSONString(result), 2, TimeUnit.DAYS);
+		stringRedisTemplate.opsForValue().set(cacheKey, JSON.toJSONString(result), 10, TimeUnit.MINUTES);
 		return result;
+	}
+
+	@Override
+	public StatsTodayChartsRespDTO todayCharts(String date, boolean refresh) {
+		Long userId = UserContext.getUserId();
+		LocalDate day = (date == null || date.isBlank()) ? LocalDate.now(ZONE_ID) : LocalDate.parse(date, DAY_FORMATTER);
+		String dayStr = day.format(DAY_FORMATTER);
+
+		Date startOfDay = Date.from(day.atStartOfDay(ZONE_ID).toInstant());
+		Date startOfTomorrow = Date.from(day.plusDays(1).atStartOfDay(ZONE_ID).toInstant());
+
+		List<StatsNameValueRespDTO> timeSlotDistribution = buildTimeSlotDistribution(baseMapper.selectHourPv(userId, startOfDay, startOfTomorrow));
+		List<StatsNameValueRespDTO> deviceDistribution = baseMapper.selectDeviceDistribution(userId, startOfDay, startOfTomorrow);
+		List<StatsNameValueRespDTO> topIps = baseMapper.selectTopIps(userId, startOfDay, startOfTomorrow, 10);
+
+		return StatsTodayChartsRespDTO.builder()
+				.date(dayStr)
+				.topIps(topIps)
+				.deviceDistribution(deviceDistribution)
+				.timeSlotDistribution(timeSlotDistribution)
+				.build();
 	}
 
 	private static Long defaultLong(Long value) {

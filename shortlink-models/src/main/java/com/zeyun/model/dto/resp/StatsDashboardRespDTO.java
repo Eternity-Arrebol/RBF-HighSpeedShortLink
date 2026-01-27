@@ -19,16 +19,6 @@ public class StatsDashboardRespDTO {
 	private Long totalLinks;
 
 	/**
-	 * 今日 PV
-	 */
-	private Long todayPv;
-
-	/**
-	 * 今日 UV
-	 */
-	private Long todayUv;
-
-	/**
 	 * 累计 PV
 	 */
 	private Long totalPv;
@@ -39,14 +29,14 @@ public class StatsDashboardRespDTO {
 	private Long totalUv;
 
 	/**
-	 * 近 7 天趋势
+	 * 近 7 天访问趋势
 	 */
 	private List<StatsDayTrendRespDTO> last7Days;
 
 	/**
-	 * 访问时间段分布
+	 * Top 10 IP
 	 */
-	private List<StatsNameValueRespDTO> timeSlotDistribution;
+	private List<StatsNameValueRespDTO> topIps;
 
 	/**
 	 * 访问设备分布
@@ -59,7 +49,7 @@ public class StatsDashboardRespDTO {
 	private List<StatsTopLinkRespDTO> topLinks;
 
 	/**
-	 * Top 10 IP 访问排名
+	 * 访问时间段分布
 	 */
-	private List<StatsNameValueRespDTO> topIps;
+	private List<StatsNameValueRespDTO> timeSlotDistribution;
 }
