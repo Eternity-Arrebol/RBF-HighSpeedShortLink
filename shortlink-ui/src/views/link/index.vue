@@ -59,8 +59,6 @@ const dateShortcuts = [
     }
 ]
 
-const keyword = ref('')
-
 // Create / Edit Dialog
 const dialogVisible = ref(false)
 const dialogTitle = ref('创建短链接')
@@ -326,8 +324,9 @@ onMounted(() => {
                     <div class="desc">创建、编辑、删除短链接，支持复制与跳转</div>
                 </div>
                 <div class="top-right">
-                    <el-input v-model="keyword" placeholder="搜索..." :prefix-icon="Search" clearable
-                        class="search-input" />
+                    <el-input v-model="queryParams.keyword" placeholder="搜索..." :prefix-icon="Search" clearable
+                        class="search-input" @keyup.enter="getList" />
+                    <el-button type="primary" @click="getList">搜索</el-button>
                     <el-button type="primary" :icon="Plus" class="create-btn" @click="handleAdd">创建</el-button>
                     <el-tooltip content="刷新" placement="top">
                         <el-button circle :icon="RefreshRight" @click="refresh" />
@@ -336,7 +335,7 @@ onMounted(() => {
             </div>
 
             <div class="table glass">
-                <el-table :data="filteredData" style="width: 100%" border row-key="id" class="custom-table"
+                <el-table :data="tableData" style="width: 100%" border row-key="id" class="custom-table"
                     @sort-change="handleSortChange">
                     <el-table-column label="短链接信息" min-width="200" prop="createTime">
                         <template #default="scope">
