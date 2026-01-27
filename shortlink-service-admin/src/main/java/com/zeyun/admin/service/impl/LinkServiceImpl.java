@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.zeyun.admin.mq.producer.SaveStatisticsProducer;
 import com.zeyun.admin.service.LinkService;
 import com.zeyun.common.biz.user.UserContext;
 import com.zeyun.common.exception.ServiceException;
@@ -60,6 +61,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	private final RedissonClient redissonClient;
 	private final RBloomFilter<String> bloomFilter;
 	private final LinkAccessIpMapper linkAccessIpMapper;
+	private final SaveStatisticsProducer saveStatisticsProducer;
 
 	@Value("${short-link.domain.default}")
 	private String createShortLinkDefaultDomain;
@@ -204,7 +206,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	@Override
-	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes, String orderAsc) {
+	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes,
+													String orderAsc) {
 		Page<LinkDO> page = new Page<>(pageNum, pageSize);
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
 				.eq(LinkDO::getUserId, UserContext.getUserId());
@@ -480,9 +483,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	 */
 	private void doRedirect(HttpServletResponse response, String originalUrl,
 							String fullShortUrl, HttpServletRequest request) throws IOException {
-		// 异步记录访问统计：由线程池异步执行，统计失败不影响跳转主流程
-		recordStatsAsync(fullShortUrl, request);
-
+		recordStatsAsyncWithMQ(fullShortUrl, request);
+		// recordStatsAsync(fullShortUrl, request);
 		// 执行302重定向
 		response.sendRedirect(originalUrl);
 	}
@@ -571,6 +573,38 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				log.error("异步更新点击量失败，短链接: {}", fullShortUrl, e);
 			}
 
+		});
+	}
+
+	/**
+	 * 异步记录访问统计（rocketmq）
+	 * 无需等待响应，无需顺序消费
+	 */
+	private void recordStatsAsyncWithMQ(String fullShortUrl, HttpServletRequest request) {
+		String ip = LinkUtil.getActualIp(request);
+		if (ip != null && ip.contains(",")) {
+			ip = ip.split(",")[0].trim();
+		}
+		String os = LinkUtil.getOs(request);
+		String browser = LinkUtil.getBrowser(request);
+		String device = LinkUtil.getDevice(request);
+		String network = LinkUtil.getNetwork(request);
+		String finalIp = ip;
+
+		statsExecutor.execute(() -> {
+			try {
+				LinkAccessDO linkAccessDO = LinkAccessDO.builder()
+						.fullShortUrl(fullShortUrl)
+						.ip(finalIp)
+						.os(os)
+						.browser(browser)
+						.device(device)
+						.network(network)
+						.build();
+				saveStatisticsProducer.sendOneWay(linkAccessDO);
+			} catch (Exception e) {
+				log.error("异步发送统计消息失败，短链接: {}", fullShortUrl, e);
+			}
 		});
 	}
 
