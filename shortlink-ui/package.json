@@ -1,5 +1,5 @@
 {
-  "name": "oa-vue",
+  "name": "shortlink-ui",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -26,10 +26,13 @@
     "@vitejs/plugin-vue": "^5.0.4",
     "@vue/eslint-config-prettier": "^9.0.0",
     "@vue/test-utils": "^2.4.5",
+    "eslint": "^8.57.0",
+    "eslint-plugin-vue": "^9.0.0",
     "jsdom": "^24.0.0",
     "prettier": "^3.2.5",
     "unplugin-auto-import": "^0.17.8",
     "unplugin-vue-components": "^0.27.5",
-    "vite": "^5.2.8"
+    "vite": "^5.2.8",
+    "vue-eslint-parser": "^9.4.3"
   }
 }
