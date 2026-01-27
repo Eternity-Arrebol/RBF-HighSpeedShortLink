@@ -26,3 +26,13 @@ mybatis-plus:
 short-link:
   domain:
     default: http://localhost:8002
+rocketmq:
+  name-server: 192.168.30.3:9876
+
+  # 生产者配置
+  producer:
+    group: DEFAULT_PRODUCER_GROUP
+    send-message-timeout: 3000
+    compress-message-body-threshold: 4096
+    max-message-size: 4194304
+    retry-times-when-send-failed: 2
