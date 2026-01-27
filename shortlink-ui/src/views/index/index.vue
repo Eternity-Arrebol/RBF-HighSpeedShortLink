@@ -470,9 +470,38 @@ watch(todayStatsDate, () => {
     font-weight: 600;
 }
 
-.link-views {
-    color: #64748b;
+.link-stats {
+    display: flex;
+    gap: 8px;
+}
+
+.stat-badge {
+    display: flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
     font-size: 12px;
+    font-weight: 600;
+}
+
+.stat-badge.pv {
+    background: #ecf5ff;
+    color: #409eff;
+}
+
+.stat-badge.uv {
+    background: #f0f9eb;
+    color: #67c23a;
+}
+
+.stat-label {
+    margin-right: 4px;
+    opacity: 0.8;
+    font-size: 11px;
+}
+
+.stat-num {
+    font-family: 'DIN Alternate', sans-serif;
 }
 
 @media (min-width: 1200px) {

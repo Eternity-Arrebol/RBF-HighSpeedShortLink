@@ -61,7 +61,7 @@ export function useDashboardCharts() {
     const handleLineResize = () => lineChartInstance.value?.resize()
     const handleDeviceResize = () => deviceChartInstance.value?.resize()
     const handleTodayDeviceResize = () => todayDeviceChartInstance.value?.resize()
-    
+
     const handleTimeResize = () => {
         if (timeChartInstance.value) {
             timeChartInstance.value.resize()
@@ -96,7 +96,7 @@ export function useDashboardCharts() {
         timeChartInstance.value?.dispose()
         todayDeviceChartInstance.value?.dispose()
         todayTimeChartInstance.value?.dispose()
-        
+
         lineChartInstance.value = null
         deviceChartInstance.value = null
         timeChartInstance.value = null
@@ -114,25 +114,30 @@ export function useDashboardCharts() {
             chart.setOption({
                 title: { text: '近7天访问趋势', left: 'left', textStyle: { fontSize: 14 } },
                 tooltip: {
-                    trigger: 'axis',
-                    axisPointer: { type: 'line' },
+                    trigger: 'item',  // 改为 item，只在数据点触发
                     backgroundColor: 'rgba(255, 255, 255, 0.98)',
                     borderColor: 'rgba(64, 158, 255, 0.25)',
                     borderWidth: 1,
                     textStyle: { color: '#303133' },
                     formatter: (params) => {
-                        if (!params || !params.length) return ''
-                        const day = params[0].axisValueLabel || params[0].name
-                        const pvItem = params.find((p) => p.seriesName === 'PV')
-                        const uvItem = params.find((p) => p.seriesName === 'UV')
-                        const pv = pvItem && typeof pvItem.data === 'number' ? pvItem.data : 0
-                        const uv = uvItem && typeof uvItem.data === 'number' ? uvItem.data : 0
-                        return `${day}<br/>PV：${axisNumberFormatter.format(pv)}<br/>UV：${axisNumberFormatter.format(uv)}`
+                        const day = params.name
+                        const seriesName = params.seriesName
+                        const value = typeof params.data === 'number' ? params.data : 0
+                        return `${day}<br/>${seriesName}: ${axisNumberFormatter.format(value)}`
                     }
                 },
                 legend: { data: ['PV', 'UV'], right: 0, top: 0 },
                 grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-                xAxis: { type: 'category', boundaryGap: false, data: [] },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: [],
+                    axisLabel: {
+                        interval: 'auto',  // 自动计算间隔，避免重叠
+                        // 或者固定间隔：interval: 1  // 每隔1个显示一个标签
+                        fontSize: 11
+                    }
+                },
                 yAxis: { type: 'value' },
                 series: [
                     {
@@ -140,6 +145,37 @@ export function useDashboardCharts() {
                         type: 'line',
                         smooth: true,
                         data: [],
+                        // 显示数据标签，但0值不显示
+                        label: {
+                            show: true,
+                            position: 'top',
+                            formatter: (params) => {
+                                return params.value === 0 ? '' : params.value
+                            },
+                            fontSize: 11,
+                            color: '#409eff'
+                        },
+                        // 鼠标悬浮时的样式
+                        emphasis: {
+                            focus: 'series',
+                            label: {
+                                show: true,
+                                formatter: (params) => {
+                                    return params.value === 0 ? '' : params.value
+                                },
+                                fontSize: 14,
+                                fontWeight: 'bold'
+                            },
+                            itemStyle: {
+                                borderColor: '#409eff',
+                                borderWidth: 3,
+                                shadowBlur: 10,
+                                shadowColor: 'rgba(64, 158, 255, 0.5)'
+                            }
+                        },
+                        // 显示所有数据点，并增大触发区域
+                        showSymbol: true,
+                        symbolSize: 8,
                         areaStyle: {
                             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                                 { offset: 0, color: 'rgba(64, 158, 255, 0.5)' },
@@ -153,6 +189,37 @@ export function useDashboardCharts() {
                         type: 'line',
                         smooth: true,
                         data: [],
+                        // 显示数据标签，但0值不显示
+                        label: {
+                            show: true,
+                            position: 'top',
+                            formatter: (params) => {
+                                return params.value === 0 ? '' : params.value
+                            },
+                            fontSize: 11,
+                            color: '#67c23a'
+                        },
+                        // 鼠标悬浮时的样式
+                        emphasis: {
+                            focus: 'series',
+                            label: {
+                                show: true,
+                                formatter: (params) => {
+                                    return params.value === 0 ? '' : params.value
+                                },
+                                fontSize: 14,
+                                fontWeight: 'bold'
+                            },
+                            itemStyle: {
+                                borderColor: '#67c23a',
+                                borderWidth: 3,
+                                shadowBlur: 10,
+                                shadowColor: 'rgba(103, 194, 58, 0.5)'
+                            }
+                        },
+                        // 显示所有数据点，并增大触发区域
+                        showSymbol: true,
+                        symbolSize: 8,
                         itemStyle: { color: '#67c23a' }
                     }
                 ]
@@ -166,16 +233,48 @@ export function useDashboardCharts() {
                 instanceRef.value = chart
                 chart.setOption({
                     title: { text: title, left: 'center', textStyle: { fontSize: 14 } },
-                    tooltip: { trigger: 'item' },
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: {c} ({d}%)'  // 显示名称、数值和百分比
+                    },
                     legend: { bottom: '0%', left: 'center' },
                     series: [{
                         name: 'Device',
                         type: 'pie',
                         radius: ['40%', '70%'],
-                        avoidLabelOverlap: false,
-                        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-                        label: { show: false, position: 'center' },
-                        emphasis: { label: { show: true, fontSize: 20, fontWeight: 'bold' } },
+                        avoidLabelOverlap: true,  // 改为 true，避免标签重叠
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        // 默认显示标签和引导线
+                        label: {
+                            show: true,
+                            formatter: '{b}: {d}%',  // 显示名称和百分比
+                            fontSize: 12
+                        },
+                        labelLine: {
+                            show: true,
+                            length: 15,
+                            length2: 10
+                        },
+                        // 鼠标悬浮时的效果
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 16,
+                                fontWeight: 'bold',
+                                formatter: '{b}\n{c} ({d}%)'  // 显示名称、数值和百分比
+                            },
+                            itemStyle: {
+                                shadowBlur: 20,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            },
+                            // 扇区放大效果
+                            scaleSize: 8
+                        },
                         data: []
                     }]
                 })
@@ -183,7 +282,7 @@ export function useDashboardCharts() {
             }
         }
 
-        initPieChart(deviceChartRef, deviceChartInstance, '总体访问设备分布', handleDeviceResize)
+        initPieChart(deviceChartRef, deviceChartInstance, '历史访问设备分布', handleDeviceResize)
         initPieChart(todayDeviceChartRef, todayDeviceChartInstance, '访问设备分布（当天）', handleTodayDeviceResize)
 
         const initBarChart = (elRef, instanceRef, title, resizeHandler) => {
@@ -233,7 +332,7 @@ export function useDashboardCharts() {
             }
         }
 
-        initBarChart(timeChartRef, timeChartInstance, '总体访问时间段分布', handleTimeResize)
+        initBarChart(timeChartRef, timeChartInstance, '历史访问时间段分布', handleTimeResize)
         initBarChart(todayTimeChartRef, todayTimeChartInstance, '访问时间段分布（当天）', handleTodayTimeResize)
     }
 
@@ -241,7 +340,11 @@ export function useDashboardCharts() {
         if (!stats) return
 
         if (lineChartInstance.value) {
-            const xAxisData = (stats.last7Days || []).map((d) => d.day)
+            const xAxisData = (stats.last7Days || []).map((d) => {
+                // 移除年份，只显示 MM-DD
+                const dateStr = d.day || ''
+                return dateStr.includes('-') && dateStr.length >= 10 ? dateStr.substring(5) : dateStr
+            })
             const pvData = (stats.last7Days || []).map((d) => d.pv || 0)
             const uvData = (stats.last7Days || []).map((d) => d.uv || 0)
             lineChartInstance.value.setOption({
