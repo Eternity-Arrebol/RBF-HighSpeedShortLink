@@ -47,5 +47,12 @@ export default {
       method: 'get',
       params
     })
+  },
+  getTodayCharts(params) {
+    return request({
+      url: '/v1/stats/charts/today',
+      method: 'get',
+      params
+    })
   }
 }

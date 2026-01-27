@@ -1,15 +1,13 @@
 <script setup>
-import { computed, onMounted, reactive, ref, h } from 'vue'
-import { ElMessage, ElNotification, ElButton } from 'element-plus'
+import { onMounted, reactive, ref, h } from 'vue'
+import { ElNotification, ElButton } from 'element-plus'
 import {
     CopyDocument,
     Delete,
     Edit,
-    Link,
     Plus,
     RefreshRight,
     Search,
-    Connection,
     Warning
 } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
@@ -248,24 +246,6 @@ const confirmDelete = async () => {
 const refresh = () => {
     getList()
 }
-
-const filteredData = computed(() => {
-    const k = keyword.value.trim().toLowerCase()
-    if (!k) return tableData.value
-    return tableData.value.filter((row) => {
-        return (
-            String(row.fullShortUrl || '')
-                .toLowerCase()
-                .includes(k) ||
-            String(row.originUrl || '')
-                .toLowerCase()
-                .includes(k) ||
-            String(row.description || '')
-                .toLowerCase()
-                .includes(k)
-        )
-    })
-})
 
 const copyText = async (text) => {
     try {

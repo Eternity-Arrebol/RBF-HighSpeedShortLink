@@ -1,9 +1,9 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Link, View, Mouse, Odometer, RefreshRight } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
-import * as echarts from 'echarts'
+import { useDashboardCharts } from './composables/useDashboardCharts'
 
 const loading = ref(false)
 const refreshLoading = ref(false)
@@ -13,152 +13,35 @@ const totalPv = ref(0)
 const avgCost = ref('-')
 const topLinks = ref([])
 const topIps = ref([])
-const lineChartRef = ref(null)
-const deviceChartRef = ref(null)
-const timeChartRef = ref(null)
-const lineChartInstance = ref(null)
-const deviceChartInstance = ref(null)
-const timeChartInstance = ref(null)
+const todayTopIps = ref([])
 
 const defaultFavicon = new URL('@/assets/default_favicon.svg', import.meta.url).href
-
 let destroyed = false
 
-const axisNumberFormatter = new Intl.NumberFormat('zh-CN')
-const measureTextWidth = (text, font) => {
-    const canvas = measureTextWidth.canvas || (measureTextWidth.canvas = document.createElement('canvas'))
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return text.length * 8
-    ctx.font = font || '12px sans-serif'
-    return ctx.measureText(text).width
+const toYmd = (date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
 }
+const todayStatsDate = ref(toYmd(new Date()))
 
-const computeTimeChartGridLeft = (values) => {
-    const el = timeChartRef.value
-    if (!el) return 56
-    const maxValue = Math.max(0, ...(values || []).map((v) => (typeof v === 'number' ? v : Number(v) || 0)))
-    const maxLabel = axisNumberFormatter.format(maxValue)
-    const maxLabelWidth = measureTextWidth(maxLabel, '12px sans-serif')
-    const idealLeft = Math.ceil(maxLabelWidth + 22)
-    const minLeft = 56
-    const maxLeft = Math.floor(el.clientWidth * 0.45)
-    const left = Math.max(minLeft, idealLeft)
-    return maxLeft > 0 ? Math.min(left, maxLeft) : left
-}
+const {
+    lineChartRef,
+    deviceChartRef,
+    timeChartRef,
+    todayDeviceChartRef,
+    todayTimeChartRef,
+    initCharts,
+    updateCharts,
+    updateTodayCharts,
+    disposeCharts
+} = useDashboardCharts()
 
-const handleLineResize = () => {
-    if (lineChartInstance.value) {
-        lineChartInstance.value.resize()
-    }
-}
-
-const handleDeviceResize = () => {
-    if (deviceChartInstance.value) {
-        deviceChartInstance.value.resize()
-    }
-}
-
-const handleTimeResize = () => {
-    if (timeChartInstance.value) {
-        timeChartInstance.value.resize()
-        const option = timeChartInstance.value.getOption()
-        const seriesData = option?.series?.[0]?.data || []
-        const gridLeft = computeTimeChartGridLeft(seriesData)
-        timeChartInstance.value.setOption({ grid: { left: gridLeft } })
-    }
-}
-
-const removeResizeListeners = () => {
-    window.removeEventListener('resize', handleLineResize)
-    window.removeEventListener('resize', handleDeviceResize)
-    window.removeEventListener('resize', handleTimeResize)
-}
-
-const disposeCharts = () => {
-    if (lineChartInstance.value) {
-        lineChartInstance.value.dispose()
-        lineChartInstance.value = null
-    }
-    if (deviceChartInstance.value) {
-        deviceChartInstance.value.dispose()
-        deviceChartInstance.value = null
-    }
-    if (timeChartInstance.value) {
-        timeChartInstance.value.dispose()
-        timeChartInstance.value = null
-    }
-}
-
-const initEchartsWithPassiveWheel = (el) => {
-    if (!el) return null
-
-    const originalAddEventListener = el.addEventListener
-    el.addEventListener = function (type, listener, options) {
-        if (type === 'mousewheel' || type === 'wheel') {
-            const normalizedOptions =
-                options && typeof options === 'object'
-                    ? { ...options, passive: true }
-                    : { capture: !!options, passive: true }
-            return originalAddEventListener.call(this, type, listener, normalizedOptions)
-        }
-        return originalAddEventListener.call(this, type, listener, options)
-    }
-
-    try {
-        return echarts.init(el)
-    } finally {
-        el.addEventListener = originalAddEventListener
-    }
-}
-
-const updateCharts = (stats) => {
-    if (!stats) return
-
-    if (lineChartInstance.value) {
-        const xAxisData = (stats.last7Days || []).map((d) => d.day)
-        const pvData = (stats.last7Days || []).map((d) => d.pv || 0)
-        const uvData = (stats.last7Days || []).map((d) => d.uv || 0)
-        lineChartInstance.value.setOption({
-            xAxis: { data: xAxisData },
-            series: [{ data: pvData }, { data: uvData }]
-        })
-    }
-
-    if (deviceChartInstance.value) {
-        deviceChartInstance.value.setOption({
-            series: [
-                {
-                    data: (stats.deviceDistribution || []).map((d) => ({
-                        value: d.value || 0,
-                        name: d.name
-                    }))
-                }
-            ]
-        })
-    }
-
-    if (timeChartInstance.value) {
-        const xAxisData = (stats.timeSlotDistribution || []).map((d) => d.name)
-        const seriesData = (stats.timeSlotDistribution || []).map((d) => d.value || 0)
-        const gridLeft = computeTimeChartGridLeft(seriesData)
-        timeChartInstance.value.setOption({
-            grid: { left: gridLeft },
-            xAxis: { data: xAxisData },
-            yAxis: {
-                axisLabel: {
-                    color: '#606266',
-                    formatter: (value) => axisNumberFormatter.format(value)
-                }
-            },
-            series: [{ data: seriesData }]
-        })
-    }
-}
-
-const fetchStats = async () => {
+const fetchStats = async (params = {}) => {
     try {
         loading.value = true
-        const res = await linkApi.getDashboardStats()
+        const res = await linkApi.getDashboardStats(params)
         if (destroyed) return
         totalLinks.value = res?.totalLinks || 0
         todayPv.value = res?.todayPv || 0
@@ -166,25 +49,37 @@ const fetchStats = async () => {
         topLinks.value = res?.topLinks || []
         topIps.value = res?.topIps || []
         updateCharts(res)
+        return res
     } catch (error) {
         console.error(error)
         ElMessage.error('获取统计数据失败')
+        throw error
     } finally {
         loading.value = false
+    }
+}
+
+const fetchTodayCharts = async (params = {}) => {
+    try {
+        const query = { ...(params || {}) }
+        if (todayStatsDate.value) query.date = todayStatsDate.value
+        const res = await linkApi.getTodayCharts(query)
+        if (destroyed) return
+        todayTopIps.value = res?.topIps || []
+        updateTodayCharts(res)
+        return res
+    } catch (error) {
+        console.error(error)
+        ElMessage.error('获取当天图表数据失败')
+        throw error
     }
 }
 
 const refreshStats = async () => {
     try {
         refreshLoading.value = true
-        const res = await linkApi.getDashboardStats({ refresh: true })
+        await Promise.all([fetchStats({ refresh: true }), fetchTodayCharts({ refresh: true })])
         if (destroyed) return
-        totalLinks.value = res?.totalLinks || 0
-        todayPv.value = res?.todayPv || 0
-        totalPv.value = res?.totalPv || 0
-        topLinks.value = res?.topLinks || []
-        topIps.value = res?.topIps || []
-        updateCharts(res)
         ElMessage.success('已刷新')
     } catch (error) {
         console.error(error)
@@ -194,144 +89,22 @@ const refreshStats = async () => {
     }
 }
 
-const initCharts = () => {
-    removeResizeListeners()
-    disposeCharts()
-
-    if (lineChartRef.value) {
-        const lineChart = initEchartsWithPassiveWheel(lineChartRef.value)
-        lineChartInstance.value = lineChart
-        lineChart.setOption({
-            title: { text: '近7天访问趋势', left: 'left', textStyle: { fontSize: 14 } },
-            tooltip: { trigger: 'axis' },
-            legend: { data: ['PV', 'UV'], right: 0, top: 0 },
-            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-            xAxis: {
-                type: 'category',
-                boundaryGap: false,
-                data: []
-            },
-            yAxis: { type: 'value' },
-            series: [
-                {
-                    name: 'PV',
-                    type: 'line',
-                    smooth: true,
-                    data: [],
-                    areaStyle: {
-                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: 'rgba(64, 158, 255, 0.5)' },
-                            { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
-                        ])
-                    },
-                    itemStyle: { color: '#409eff' }
-                },
-                {
-                    name: 'UV',
-                    type: 'line',
-                    smooth: true,
-                    data: [],
-                    itemStyle: { color: '#67c23a' }
-                }
-            ]
-        })
-        window.addEventListener('resize', handleLineResize)
-    }
-
-    // 2. Pie Chart - Device Distribution (Was Access Source)
-    if (deviceChartRef.value) {
-        const deviceChart = initEchartsWithPassiveWheel(deviceChartRef.value)
-        deviceChartInstance.value = deviceChart
-        deviceChart.setOption({
-            title: { text: '访问设备分布', left: 'center', textStyle: { fontSize: 14 } },
-            tooltip: { trigger: 'item' },
-            legend: { bottom: '0%', left: 'center' },
-            series: [
-                {
-                    name: 'Device',
-                    type: 'pie',
-                    radius: ['40%', '70%'],
-                    avoidLabelOverlap: false,
-                    itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-                    label: { show: false, position: 'center' },
-                    emphasis: { label: { show: true, fontSize: 20, fontWeight: 'bold' } },
-                    data: []
-                }
-            ]
-        })
-        window.addEventListener('resize', handleDeviceResize)
-    }
-
-    // 3. Bar Chart - Time Slot Distribution (Was Device)
-    if (timeChartRef.value) {
-        const timeChart = initEchartsWithPassiveWheel(timeChartRef.value)
-        timeChartInstance.value = timeChart
-        timeChart.setOption({
-            title: { text: '访问时间段分布', left: 'left', textStyle: { fontSize: 14 } },
-            tooltip: {
-                trigger: 'axis',
-                axisPointer: {
-                    type: 'line',
-                    lineStyle: { color: 'rgba(64, 158, 255, 0.55)', width: 2 }
-                },
-                backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                borderColor: 'rgba(64, 158, 255, 0.25)',
-                borderWidth: 1,
-                textStyle: { color: '#303133' }
-            },
-            grid: { left: 56, right: 24, bottom: 24, containLabel: true },
-            xAxis: {
-                type: 'category',
-                data: [],
-                axisTick: { alignWithLabel: true },
-                axisLabel: { color: '#606266' }
-            },
-            yAxis: {
-                type: 'value',
-                axisLabel: { color: '#606266', formatter: (value) => axisNumberFormatter.format(value) },
-                splitLine: { lineStyle: { color: 'rgba(0, 0, 0, 0.06)' } }
-            },
-            series: [
-                {
-                    name: 'Visits',
-                    type: 'bar',
-                    barWidth: 24,
-                    barCategoryGap: '55%',
-                    data: [],
-                    itemStyle: {
-                        borderRadius: [6, 6, 0, 0],
-                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: '#83bff6' },
-                            { offset: 0.5, color: '#188df0' },
-                            { offset: 1, color: '#188df0' }
-                        ])
-                    },
-                    label: {
-                        show: true,
-                        position: 'top',
-                        color: '#303133',
-                        fontSize: 12,
-                        formatter: '{c}'
-                    }
-                }
-            ]
-        })
-        window.addEventListener('resize', handleTimeResize)
-    }
-}
-
 onMounted(() => {
     destroyed = false
     nextTick(() => {
         initCharts()
-        fetchStats()
+        Promise.all([fetchStats(), fetchTodayCharts()]).catch(() => { })
     })
 })
 
 onBeforeUnmount(() => {
     destroyed = true
-    removeResizeListeners()
     disposeCharts()
+})
+
+watch(todayStatsDate, () => {
+    if (destroyed) return
+    fetchTodayCharts().catch(() => { })
 })
 </script>
 
@@ -359,7 +132,7 @@ onBeforeUnmount(() => {
                             </el-icon>
                         </div>
                         <div class="stat-details">
-                            <div class="stat-label">今日点击</div>
+                            <div class="stat-label">当日点击</div>
                             <div class="stat-value">{{ todayPv }}</div>
                         </div>
                     </div>
@@ -416,15 +189,46 @@ onBeforeUnmount(() => {
                             <div v-for="(item, idx) in topLinks" :key="item.fullShortUrl" class="list-item">
                                 <span v-if="idx + 1 <= 3" class="fire-icon">🔥</span>
                                 <span class="rank" :class="'rank-' + (idx + 1)">{{ idx + 1 }}</span>
-                                <img :src="item.favicon || defaultFavicon" class="favicon" alt="" />
-                                <a :href="item.fullShortUrl" class="link-url" target="_blank">{{ item.fullShortUrl
-                                    }}</a>
+                                <img :src="item.favicon || defaultFavicon" class="favicon" alt="" loading="lazy" />
+                                <div class="link-content">
+                                    <a :href="item.fullShortUrl" class="link-url" target="_blank">{{ item.fullShortUrl
+                                        }}</a>
+                                    <el-tooltip v-if="item.description" :content="item.description" placement="top">
+                                        <span class="link-desc">{{ item.description.length > 8 ?
+                                            item.description.slice(0, 8) + '...' : item.description }}</span>
+                                    </el-tooltip>
+                                </div>
                                 <span class="link-views">PV {{ item.pv || 0 }} / UV {{ item.uv || 0 }}</span>
                             </div>
                         </div>
                     </div>
                     <div class="chart-card glass sub-chart">
                         <div ref="timeChartRef" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <div class="section-header">
+                    <div class="section-title">当天统计</div>
+                    <el-date-picker v-model="todayStatsDate" type="date" :clearable="false" value-format="YYYY-MM-DD"
+                        format="YYYY-MM-DD" style="width: 140px" />
+                </div>
+                <div class="charts-row three-equal">
+                    <div class="chart-card glass list-card">
+                        <div class="card-header">Top 10 访客 IP（当天）</div>
+                        <div class="top-list">
+                            <div v-for="(item, idx) in todayTopIps" :key="item.name || idx" class="list-item">
+                                <span v-if="idx + 1 <= 3" class="fire-icon">🔥</span>
+                                <span class="rank" :class="'rank-' + (idx + 1)">{{ idx + 1 }}</span>
+                                <span class="link-url">{{ item.name }}</span>
+                                <span class="link-views">{{ item.value }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-card glass sub-chart">
+                        <div ref="todayDeviceChartRef" class="chart-container"></div>
+                    </div>
+                    <div class="chart-card glass sub-chart">
+                        <div ref="todayTimeChartRef" class="chart-container"></div>
                     </div>
                 </div>
             </div>
@@ -457,24 +261,37 @@ onBeforeUnmount(() => {
     margin: 0 auto;
 }
 
-.project-header {
+.dashboard-toolbar {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 10px;
-    margin-bottom: 10px;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 4px;
 }
 
-.project-logo {
-    width: 40px;
-    height: 40px;
+.toolbar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-.project-title {
-    font-size: 24px;
+.toolbar-title {
+    font-size: 18px;
     font-weight: 800;
     color: #303133;
-    margin: 0;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #303133;
 }
 
 /* Stats Cards */
@@ -556,6 +373,10 @@ onBeforeUnmount(() => {
 
 .charts-row.three-cols {
     grid-template-columns: 2fr 1fr 1fr;
+}
+
+.charts-row.three-equal {
+    grid-template-columns: repeat(3, 1fr);
 }
 
 .charts-row.three-cols .main-chart {
@@ -734,5 +555,30 @@ onBeforeUnmount(() => {
         height: 52px;
         border-radius: 16px;
     }
+}
+
+.link-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    margin-right: 12px;
+}
+
+.link-content .link-url {
+    flex: 0 1 auto;
+    margin-right: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.link-desc {
+    color: #909399;
+    font-size: 12px;
+    white-space: nowrap;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 </style>
