@@ -3,6 +3,7 @@ package com.zeyun.admin.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.StrBuilder;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
@@ -207,10 +208,17 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	@Override
 	public IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes,
-													String orderAsc) {
+													String orderAsc, String keyword) {
 		Page<LinkDO> page = new Page<>(pageNum, pageSize);
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
 				.eq(LinkDO::getUserId, UserContext.getUserId());
+
+		if (StrUtil.isNotBlank(keyword)) {
+			queryWrapper.and(w -> w.like(LinkDO::getFullShortUrl, keyword)
+					.or().like(LinkDO::getOriginUrl, keyword)
+					.or().like(LinkDO::getDescription, keyword));
+		}
+
 		if (orderDes != null) {
 			if ("click_num".equals(orderDes)) {
 				queryWrapper.orderByDesc(LinkDO::getClickNum);

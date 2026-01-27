@@ -30,9 +30,16 @@ public interface LinkService extends IService<LinkDO> {
 	void deleteShortUrl(String requestParam);
 
 	/**
-	 * 分页获取短链接列表
+	 * 分页查询短链接
+	 *
+	 * @param pageNum  当前页
+	 * @param pageSize 页大小
+	 * @param orderDes 降序字段
+	 * @param orderAsc 升序字段
+	 * @param keyword  搜索关键字
+	 * @return 短链接分页返回
 	 */
-	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes, String orderAsc);
+	IPage<ShortLinkListRespDTO> listShortUrl(Integer pageNum, Integer pageSize, String orderDes, String orderAsc, String keyword);
 
 	/**
 	 * 重定向短链接

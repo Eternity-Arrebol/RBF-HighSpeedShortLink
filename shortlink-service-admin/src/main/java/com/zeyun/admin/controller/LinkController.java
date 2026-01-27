@@ -65,7 +65,8 @@ public class LinkController {
 	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum,
 													   @RequestParam("pageSize") Integer pageSize,
 													   @RequestParam(value = "orderDes", required = false) String orderDes,
-													   @RequestParam(value = "orderAsc", required = false) String orderAsc) {
-		return R.success(linkService.listShortUrl(pageNum, pageSize, orderDes, orderAsc));
+													   @RequestParam(value = "orderAsc", required = false) String orderAsc,
+													   @RequestParam(value = "keyword", required = false) String keyword) {
+		return R.success(linkService.listShortUrl(pageNum, pageSize, orderDes, orderAsc, keyword));
 	}
 }
