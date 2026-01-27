@@ -21,30 +21,6 @@ public interface LinkAccessIpMapper extends BaseMapper<LinkAccessDO> {
 			WHERE a.del_flag = 0
 			  AND l.del_flag = 0
 			  AND l.user_id = #{userId}
-			  AND a.create_time >= #{start}
-			  AND a.create_time < #{end}
-			""")
-	Long countPvBetween(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end);
-
-	@Select("""
-			SELECT COUNT(DISTINCT ip)
-			FROM t_link_access a
-			JOIN t_link l ON a.full_short_url = l.full_short_url
-			WHERE a.del_flag = 0
-			  AND l.del_flag = 0
-			  AND l.user_id = #{userId}
-			  AND a.create_time >= #{start}
-			  AND a.create_time < #{end}
-			""")
-	Long countUvBetween(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end);
-
-	@Select("""
-			SELECT COUNT(1)
-			FROM t_link_access a
-			JOIN t_link l ON a.full_short_url = l.full_short_url
-			WHERE a.del_flag = 0
-			  AND l.del_flag = 0
-			  AND l.user_id = #{userId}
 			""")
 	Long countTotalPv(@Param("userId") Long userId);
 
@@ -176,23 +152,4 @@ public interface LinkAccessIpMapper extends BaseMapper<LinkAccessDO> {
 			LIMIT #{limit}
 			""")
 	List<StatsNameValueRespDTO> selectTopIps(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end, @Param("limit") Integer limit);
-
-	@Select("""
-			SELECT a.full_short_url AS fullShortUrl,
-			       MAX(l.favicon) AS favicon,
-			       MAX(l.description) AS description,
-			       COUNT(1) AS pv,
-			       COUNT(DISTINCT ip) AS uv
-			FROM t_link_access a
-			JOIN t_link l ON a.full_short_url = l.full_short_url
-			WHERE a.del_flag = 0
-			  AND l.del_flag = 0
-			  AND l.user_id = #{userId}
-			  AND a.create_time >= #{start}
-			  AND a.create_time < #{end}
-			GROUP BY a.full_short_url
-			ORDER BY pv DESC
-			LIMIT #{limit}
-			""")
-	List<StatsTopLinkRespDTO> selectTopLinks(@Param("userId") Long userId, @Param("start") Date start, @Param("end") Date end, @Param("limit") int limit);
 }

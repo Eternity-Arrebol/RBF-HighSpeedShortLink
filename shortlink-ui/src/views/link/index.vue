@@ -155,11 +155,14 @@ const handleEdit = (row) => {
     formData.validDate = row.validDate || null
     formData.enableStatus = row.enableStatus === 2 ? 1 : row.enableStatus
 }
+const confirmLoading = ref(false)
 
 const handleSubmit = async () => {
     if (!formRef.value) return
+
     await formRef.value.validate(async (valid) => {
         if (valid) {
+            confirmLoading.value = true
             try {
                 const fullOriginUrl = formData.protocol + formData.originUrl
                 const payload = {
@@ -205,6 +208,8 @@ const handleSubmit = async () => {
                     title: '错误',
                     message: error.msg || (formData.fullShortUrl ? '更新失败' : '创建失败')
                 })
+            } finally {
+                confirmLoading.value = false
             }
         }
     })
@@ -306,7 +311,7 @@ onMounted(() => {
                 <div class="top-right">
                     <el-input v-model="queryParams.keyword" placeholder="搜索..." :prefix-icon="Search" clearable
                         class="search-input" @keyup.enter="getList" />
-                    <el-button type="primary" @click="getList">搜索</el-button>
+                    <el-button type="success" :icon="Search" @click="getList" circle size="small"></el-button>
                     <el-button type="primary" :icon="Plus" class="create-btn" @click="handleAdd">创建</el-button>
                     <el-tooltip content="刷新" placement="top">
                         <el-button circle :icon="RefreshRight" @click="refresh" />
@@ -336,7 +341,7 @@ onMounted(() => {
                                 <div class="short-url-wrapper">
                                     <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
                                         scope.row.fullShortUrl
-                                    }}</a>
+                                        }}</a>
                                     <el-icon class="copy-icon" @click.stop="copyText(scope.row.fullShortUrl)">
                                         <CopyDocument />
                                     </el-icon>

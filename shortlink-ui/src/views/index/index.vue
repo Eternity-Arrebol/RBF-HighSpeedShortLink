@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Link, View, Mouse, Odometer, RefreshRight } from '@element-plus/icons-vue'
+import { Link, View, Mouse, WindPower, RefreshRight } from '@element-plus/icons-vue'
 import linkApi from '@/api/modules/link'
 import { useDashboardCharts } from './composables/useDashboardCharts'
 
@@ -137,7 +137,7 @@ watch(todayStatsDate, () => {
                         </div>
                     </div>
                     <div class="stat-card glass">
-                        <div class="stat-icon-wrapper purple">
+                        <div class="stat-icon-wrapper red ">
                             <el-icon>
                                 <View />
                             </el-icon>
@@ -150,12 +150,12 @@ watch(todayStatsDate, () => {
                     <div class="stat-card glass">
                         <div class="stat-icon-wrapper orange">
                             <el-icon>
-                                <Odometer />
+                                <WindPower />
                             </el-icon>
                         </div>
                         <div class="stat-details">
-                            <div class="stat-label">平均耗时</div>
-                            <div class="stat-value">{{ avgCost }}</div>
+                            <div class="stat-label">跳转成功率</div>
+                            <div class="stat-value">100%</div>
                         </div>
                     </div>
                 </div>
@@ -334,9 +334,9 @@ watch(todayStatsDate, () => {
         color: #67c23a;
     }
 
-    &.purple {
-        background: #f4f4f5;
-        color: #909399;
+    &.red {
+        background: #fef0f0;
+        color: #f56c6c;
     }
 
     &.orange {
@@ -352,7 +352,7 @@ watch(todayStatsDate, () => {
 }
 
 .stat-label {
-    font-size: 14px;
+    font-size: 0.9rem;
     color: #909399;
 }
 
