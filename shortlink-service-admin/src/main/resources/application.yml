@@ -7,6 +7,8 @@ spring:
     driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
 #    url: jdbc:shardingsphere:classpath:shardingsphere-config-${databases.env:dev}.yaml
     url: jdbc:shardingsphere:classpath:shardingsphere-config-dev.yaml
+    hikari:
+      connection-init-sql: SET NAMES utf8mb4
   data:
     redis:
       port: 6379
@@ -16,8 +18,8 @@ spring:
       prefix: /templates/
       suffix: .html
 mybatis-plus:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       logic-delete-field: delFlag # 全局逻辑删除字段名(deleted为实体类属性名称)
