@@ -18,7 +18,7 @@ public class SaveStatisticsProducer {
 
 	private final RocketMQTemplate rocketMQTemplate;
 
-	public void sendOneWay(Object payload) {
+	public void sendRedirectStatisticAsync(Object payload) {
 		String body = JSON.toJSONString(payload);
 		Message<byte[]> message = MessageBuilder.withPayload(body.getBytes(StandardCharsets.UTF_8)).build();
 		rocketMQTemplate.sendOneWay(TOPIC + ":" + TAG_SAVE, message);

@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
 import org.redisson.api.RedissonClient;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.Date;
@@ -67,7 +68,7 @@ public class PostConstructConfig {
             }
 
             // 2. 批量初始化Redis缓存 (使用Pipeline提高性能)
-            stringRedisTemplate.executePipelined((org.springframework.data.redis.core.RedisCallback<Object>) connection -> {
+            stringRedisTemplate.executePipelined((RedisCallback<Object>) connection -> {
                 for (LinkDO link : records) {
                     String key = String.format(GOTO_SHORT_LINK_KEY, link.getFullShortUrl());
                     String value = link.getOriginUrl();

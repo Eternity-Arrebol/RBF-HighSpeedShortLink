@@ -25,12 +25,8 @@ import static com.zeyun.admin.mq.producer.SaveStatisticsProducer.TOPIC;
 @RocketMQMessageListener(topic = TOPIC, selectorExpression = TAG_SAVE, consumerGroup = "short-link-stats-consumer")
 public class SaveStatisticsConsumer implements RocketMQListener<String> {
 
-	private static final DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-	private static final ZoneId ZONE_ID = ZoneId.of("Asia/Shanghai");
-
 	private final LinkAccessIpMapper linkAccessIpMapper;
 	private final LinkMapper linkMapper;
-	private final StringRedisTemplate stringRedisTemplate;
 
 	@Override
 	public void onMessage(String message) {
