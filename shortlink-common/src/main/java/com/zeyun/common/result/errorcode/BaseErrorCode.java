@@ -71,8 +71,15 @@ public enum BaseErrorCode {
 
 	/* --------------------- mysql数据库异常（3_01xxx） --------------------- */
 	MYSQL_DATABASE_ERROR("3_01_001", "mysql service error"),
+	MYSQL_INSERT_ERROR("3_01_002", "mysql insert error"),
+	MYSQL_UPDATE_ERROR("3_01_003", "mysql update error"),
+	MYSQL_DELETE_ERROR("3_01_004", "mysql delete error"),
 	/* --------------------- redis数据库异常（3_02xxx） --------------------- */
-	REDIS_CACHE_ERROR("3_02_001", "redis service error");
+	REDIS_CACHE_ERROR("3_02_001", "redis service error"),
+	/* --------------------- mq数据库异常（3_03xxx） --------------------- */
+	MQ_SERVICE_DELAY_ERROR("3_03_001", "mq delay send service error"),
+	;
+
 
 	/**
 	 * 业务状态码
