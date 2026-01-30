@@ -3,6 +3,7 @@ package com.zeyun.model.dao.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.Version;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.zeyun.model.dao.BaseDO;
 import lombok.Builder;
@@ -82,4 +83,10 @@ public class LinkDO extends BaseDO {
 	 * 描述
 	 */
 	private String description;
+
+	/**
+	 * 版本号
+	 */
+	@Version
+	private Integer version;
 }
