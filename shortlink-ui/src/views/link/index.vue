@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref, h } from 'vue'
+import { onMounted, reactive, ref, h, computed } from 'vue'
 import { ElNotification, ElButton } from 'element-plus'
 import {
     CopyDocument,
@@ -295,6 +295,29 @@ const disabledDate = (time) => {
     return time.getTime() < Date.now() - 8.64e7 // Disable dates before today
 }
 
+const datePart = computed({
+    get: () => formData.validDate ? formData.validDate.split(' ')[0] : '',
+    set: (val) => {
+        const currentTime = timePart.value || '00:00'
+        formData.validDate = val ? `${val} ${currentTime}:00` : null
+    }
+})
+
+const timePart = computed({
+    get: () => {
+        if (!formData.validDate) return ''
+        const parts = formData.validDate.split(' ')
+        if (parts.length > 1) return parts[1].substring(0, 5)
+        return ''
+    },
+    set: (val) => {
+        const currentDate = datePart.value
+        if (currentDate && val) {
+            formData.validDate = `${currentDate} ${val}:00`
+        }
+    }
+})
+
 onMounted(() => {
     getList()
 })
@@ -434,9 +457,13 @@ onMounted(() => {
                         </el-radio-group>
                     </el-form-item>
                     <el-form-item v-if="formData.validDateType === 1" label="失效时间" prop="validDate">
-                        <el-date-picker v-model="formData.validDate" type="datetime" placeholder="选择日期时间"
-                            value-format="YYYY-MM-DD HH:mm:ss" :disabled-date="disabledDate" :shortcuts="dateShortcuts"
-                            style="width: 100%" popper-class="small-date-popper" />
+                        <div style="display: flex; gap: 10px; width: 100%;">
+                            <el-date-picker v-model="datePart" type="date" placeholder="选择日期" value-format="YYYY-MM-DD"
+                                :disabled-date="disabledDate" :shortcuts="dateShortcuts" style="flex: 1"
+                                popper-class="small-date-popper" />
+                            <el-time-select v-model="timePart" start="00:00" step="00:30" end="23:30" placeholder="选择时间"
+                                style="width: 140px" />
+                        </div>
                     </el-form-item>
                     <el-form-item v-if="formData.fullShortUrl" label="状态" prop="enableStatus">
                         <el-switch v-model="formData.enableStatus" :active-value="0" :inactive-value="1"
