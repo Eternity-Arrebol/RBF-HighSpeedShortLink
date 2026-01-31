@@ -2,6 +2,7 @@ package com.zeyun.admin.mq.consumer;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.zeyun.admin.mq.producer.SaveStatisticsProducer;
 import com.zeyun.model.dao.entity.LinkAccessDO;
 import com.zeyun.model.dao.entity.LinkDO;
 import com.zeyun.model.dao.mapper.LinkAccessIpMapper;
@@ -10,19 +11,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-
-import static com.zeyun.admin.mq.producer.SaveStatisticsProducer.TAG_SAVE;
-import static com.zeyun.admin.mq.producer.SaveStatisticsProducer.TOPIC;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@RocketMQMessageListener(topic = TOPIC, selectorExpression = TAG_SAVE, consumerGroup = "short-link-stats-consumer")
+@RocketMQMessageListener(topic = SaveStatisticsProducer.TOPIC, selectorExpression = SaveStatisticsProducer.TAG_SAVE,
+		consumerGroup = SaveStatisticsProducer.TOPIC + "-consumer"
+)
 public class SaveStatisticsConsumer implements RocketMQListener<String> {
 
 	private final LinkAccessIpMapper linkAccessIpMapper;

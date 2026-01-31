@@ -30,7 +30,6 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -94,6 +93,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.favicon(getFavicon(originUrl))
 				.description(requestParam.getDescription())
 				.enableStatus(0)
+				.version(0)
 				.build();
 		try {
 			save(linkDO);
@@ -137,7 +137,8 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				.set(LinkDO::getDomain, LinkUtil.extractDomain(requestParam.getOriginUrl()))
 				.set(LinkDO::getFavicon, getFavicon(requestParam.getOriginUrl()))
 				.set(LinkDO::getDescription, requestParam.getDescription() != null ? requestParam.getDescription() :
-						hasLinkDO.getDescription());
+						hasLinkDO.getDescription())
+				.set(LinkDO::getVersion, 0);
 		// 处理启用状态
 		Integer newEnableStatus = requestParam.getEnableStatus() != null ? requestParam.getEnableStatus() :
 				hasLinkDO.getEnableStatus();
@@ -160,7 +161,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			// 必须要插入对象，否则自动填充会失效
 			baseMapper.update(LinkDO.builder().build(), updateWrapper);
 		} catch (Exception e) {
-			throw new ServiceException(BaseErrorCode.UNKNOWN_SERVER_ERROR);
+			throw new ServiceException(BaseErrorCode.MYSQL_UPDATE_ERROR);
 		}
 		// 同步更新 Redis 缓存
 		// 注意：缓存操作即使失败也不应阻断主业务流程，但在高可用要求场景下可能需要重试机制或记录
@@ -444,24 +445,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	}
 
 	/**
-	 * 校验短链是否有效
-	 */
-	private boolean isLinkValid(LinkDO link) {
-		if (link == null) {
-			return false;
-		}
-
-		// 检查是否过期
-		Date validDate = link.getValidDate();
-		if (validDate != null && validDate.before(new Date())) {
-			log.info("短链已过期: {}, 过期时间: {}", link.getFullShortUrl(), validDate);
-			return false;
-		}
-
-		return true;
-	}
-
-	/**
 	 * 缓存短链（带随机TTL，防止缓存雪崩）
 	 */
 	private void cacheLinkWithRandomTTL(String fullShortUrl, String originalUrl, Date validDate) {
@@ -613,7 +596,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 						.device(device)
 						.network(network)
 						.build();
-				saveStatisticsProducer.sendOneWay(linkAccessDO);
+				saveStatisticsProducer.sendRedirectStatisticAsync(linkAccessDO);
 			} catch (Exception e) {
 				log.error("异步发送统计消息失败，短链接: {}", fullShortUrl, e);
 			}

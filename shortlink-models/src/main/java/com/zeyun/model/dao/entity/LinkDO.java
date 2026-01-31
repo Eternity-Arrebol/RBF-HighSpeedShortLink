@@ -87,6 +87,5 @@ public class LinkDO extends BaseDO {
 	/**
 	 * 版本号
 	 */
-	@Version
 	private Integer version;
 }
