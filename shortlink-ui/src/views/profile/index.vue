@@ -42,8 +42,8 @@ const extraInfo = reactive({
 const accountInfo = reactive({
   statusText: '正常',
   registerTime: '-',
-  lastLoginTime: '2026-01-25 10:12:00',
-  lastLoginIp: '127.0.0.1'
+  lastLoginTime: '-',
+  lastLoginIp: '-'
 })
 
 const loadProfile = async () => {
@@ -68,20 +68,9 @@ const loadProfile = async () => {
   }
 }
 
-const initFakeExtraInfo = () => {
-  extraInfo.phone = '138****8000'
-  extraInfo.mail = 'user@example.com'
-  extraInfo.idCard = '11010119900101****'
-  extraInfo.birthday = '1990-01-01'
-  extraInfo.address = '北京市朝阳区'
-  extraInfo.company = '示例科技有限公司'
-  extraInfo.position = '产品经理'
-}
-
 onMounted(() => {
   basicForm.username = localStorage.getItem('username') || ''
   basicForm.realName = localStorage.getItem('realName') || ''
-  initFakeExtraInfo()
   loadProfile()
 })
 

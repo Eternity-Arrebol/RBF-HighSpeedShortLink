@@ -34,7 +34,6 @@ public class SendExpireMessageTask {
 	 */
 	@Scheduled(cron = "0/30 * * * * ?")
 	public void scanWillExpireLinks() {
-		System.out.println("------------task1------------");
 		log.info("开始扫描即将过期的短链:" + LocalDateTime.now());
 		// 即将到期的mq短链
 		LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class);
@@ -52,9 +51,7 @@ public class SendExpireMessageTask {
 		expireLinkList.forEach(link -> link.setVersion(link.getVersion() + 1));
 		try {
 			boolean b = linkService.updateBatchById(expireLinkList);
-			if(b){
-				log.info("批量更新成功");
-			}else{
+			if(!b){
 				log.info("批量更新失败");
 			}
 		} catch (Exception e) {
@@ -81,7 +78,5 @@ public class SendExpireMessageTask {
 
 			delayUpdateProducer.sendDelayUpdateDB(bean, delayMillis);
 		});
-		System.out.println("------------task2------------");
-
 	}
 }
