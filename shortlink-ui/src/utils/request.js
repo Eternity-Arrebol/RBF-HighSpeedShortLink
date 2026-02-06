@@ -1,9 +1,13 @@
 import axios from 'axios'
 
+const baseURL = import.meta.env.VITE_API_BASE_URL ?? ''
+const timeout = Number(import.meta.env.VITE_REQUEST_TIMEOUT_MS ?? 5000)
+const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
+
 // 创建axios对象
 const request = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API,
-  timeout: 5000 // 超时时间
+  baseURL,
+  timeout
 })
 
 // 添加请求拦截器
@@ -13,7 +17,7 @@ request.interceptors.request.use(
     // 在发送请求之前做些什么
     // console.log('url请求地址:', config.url);
     // config.headers['Content-Type'] = 'application/json;charset=UTF-8';
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem(tokenStorageKey)
 
     // 携带token并屏蔽一些地址(请求ip的地址)
     /* if (token && !config.url.includes('https://api64.ipify.org/?format=json')) {

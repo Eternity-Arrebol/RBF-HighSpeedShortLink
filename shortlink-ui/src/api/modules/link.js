@@ -1,5 +1,7 @@
 import request from '@/utils/request'
 
+const publicBase = import.meta.env.VITE_API_PATH_PUBLIC ?? '/api/short-link'
+
 export default {
   // Create Short Link
   createShortLink(data) {
@@ -36,7 +38,7 @@ export default {
   // Get Title by URL
   getTitleByUrl(url) {
     return request({
-      url: '/api/short-link/v1/title',
+      url: `${publicBase}/v1/title`,
       method: 'get',
       params: { url }
     })

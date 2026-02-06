@@ -8,7 +8,13 @@ import userApi from '@/api/modules/user'
 const route = useRoute()
 const router = useRouter()
 
-const token = computed(() => localStorage.getItem('token') || '')
+const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
+const sidebarTitle = import.meta.env.VITE_SIDEBAR_TITLE ?? 'RBF高性能短链系统'
+const defaultAvatarUrl =
+    import.meta.env.VITE_DEFAULT_AVATAR_URL ??
+    'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
+
+const token = computed(() => localStorage.getItem(tokenStorageKey) || '')
 const hasToken = computed(() => Boolean(token.value))
 const username = computed(() => localStorage.getItem('username') || '用户')
 const realName = computed(() => localStorage.getItem('realName') || '普通用户')
@@ -16,7 +22,7 @@ const realName = computed(() => localStorage.getItem('realName') || '普通用�
 const handleLogout = async () => {
     try {
         const currentUsername = localStorage.getItem('username')
-        const currentToken = localStorage.getItem('token')
+        const currentToken = localStorage.getItem(tokenStorageKey)
 
         if (currentUsername && currentToken) {
             await userApi.logout(currentUsername, currentToken)
@@ -44,7 +50,7 @@ const goToProfile = () => {
                 <div class="logo-icon">
                     <el-image src="/src/assets/lightning.png" />
                 </div>
-                <h1 class="sidebar-title">RBF高性能短链系统</h1>
+                <h1 class="sidebar-title">{{ sidebarTitle }}</h1>
             </router-link>
         </div>
 
@@ -81,7 +87,7 @@ const goToProfile = () => {
 
             <el-dropdown trigger="click" placement="top" class="user-dropdown-trigger">
                 <div class="user-info">
-                    <el-avatar :size="36" src="https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png" />
+                    <el-avatar :size="36" :src="defaultAvatarUrl" />
                     <div class="user-details">
                         <div class="username">{{ username }}</div>
                         <div class="role">{{ realName }}</div>

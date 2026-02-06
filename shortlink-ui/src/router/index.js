@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -39,7 +41,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem(tokenStorageKey)
   if (to.path !== '/login' && !token) {
     next('/login')
   } else {

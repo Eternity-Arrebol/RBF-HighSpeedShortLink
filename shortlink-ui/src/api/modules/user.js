@@ -1,17 +1,19 @@
 import request from '@/utils/request'
 
+const adminBase = import.meta.env.VITE_API_PATH_ADMIN ?? '/api/short-link/admin'
+
 export default {
   // Login
   login(data) {
     return request({
-      url: '/api/short-link/admin/v1/user/login',
+      url: `${adminBase}/v1/user/login`,
       method: 'post',
       data
     })
   },
   profile(username) {
     return request({
-      url: '/api/short-link/admin/v1/user/profile',
+      url: `${adminBase}/v1/user/profile`,
       method: 'get',
       params: { username }
     })
@@ -19,7 +21,7 @@ export default {
   // Register
   register(data) {
     return request({
-      url: '/api/short-link/admin/v1/user/register',
+      url: `${adminBase}/v1/user/register`,
       method: 'post',
       data
     })
@@ -27,14 +29,14 @@ export default {
   // Update User Info
   updateUser(data) {
     return request({
-      url: '/api/short-link/admin/v1/user/update',
+      url: `${adminBase}/v1/user/update`,
       method: 'post',
       data
     })
   },
   updatePassword(data) {
     return request({
-      url: '/api/short-link/admin/v1/user/password/update',
+      url: `${adminBase}/v1/user/password/update`,
       method: 'post',
       data
     })
@@ -42,7 +44,7 @@ export default {
   // Logout
   logout(username, token) {
     return request({
-      url: '/api/short-link/admin/v1/user/logout',
+      url: `${adminBase}/v1/user/logout`,
       method: 'post',
       params: { username, token }
     })
