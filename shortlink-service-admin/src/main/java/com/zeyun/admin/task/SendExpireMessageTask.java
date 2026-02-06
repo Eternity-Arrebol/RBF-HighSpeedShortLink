@@ -32,7 +32,7 @@ public class SendExpireMessageTask {
 	/**
 	 * 扫描即将过期的短链
 	 */
-	@Scheduled(cron = "0/30 * * * * ?")
+	@Scheduled(cron = "0 0 * * * ?")
 	public void scanWillExpireLinks() {
 		log.info("开始扫描即将过期的短链:" + LocalDateTime.now());
 		// 即将到期的mq短链
