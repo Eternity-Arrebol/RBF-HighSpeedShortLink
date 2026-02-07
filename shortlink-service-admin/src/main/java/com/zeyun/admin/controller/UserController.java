@@ -59,11 +59,17 @@ public class UserController {
         return R.success();
     }
 
+    /**
+     * 获取用户信息
+     */
     @GetMapping("/api/short-link/admin/v1/user/profile")
     public R<UserProfileRespDTO> profile(@RequestParam("username") String username) {
         return R.success(userService.profile(username));
     }
 
+    /**
+     * 修改密码
+     */
     @PostMapping("/api/short-link/admin/v1/user/password/update")
     public R<Void> updatePassword(@RequestBody UserUpdatePasswordReqDTO requestParam) {
         userService.updatePassword(requestParam);
