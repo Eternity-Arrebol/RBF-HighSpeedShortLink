@@ -484,7 +484,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	 * 重定向到404页面
 	 */
 	private void redirectToNotFound(HttpServletResponse response) throws IOException {
-		response.sendRedirect("/page/notfound");
+		response.sendRedirect("/404");
 	}
 
 	// @SneakyThrows
