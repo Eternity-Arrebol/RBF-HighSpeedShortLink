@@ -4,6 +4,7 @@ spring:
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
+      password:
 short-link:
   domain:
     default: ${SHORT_LINK_DOMAIN_DEFAULT:http://localhost:8002}
