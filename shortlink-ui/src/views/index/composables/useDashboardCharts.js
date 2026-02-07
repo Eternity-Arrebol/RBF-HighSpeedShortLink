@@ -1,5 +1,20 @@
 import { ref, onBeforeUnmount } from 'vue'
-import * as echarts from 'echarts'
+
+let echartsPromise
+const getEcharts = async () => {
+    if (!echartsPromise) {
+        echartsPromise = (async () => {
+            const echarts = await import('echarts/core')
+            const { LineChart, PieChart, BarChart } = await import('echarts/charts')
+            const { TitleComponent, TooltipComponent, LegendComponent, GridComponent } = await import('echarts/components')
+            const { CanvasRenderer } = await import('echarts/renderers')
+
+            echarts.use([LineChart, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, CanvasRenderer])
+            return echarts
+        })()
+    }
+    return echartsPromise
+}
 
 export function useDashboardCharts() {
     const lineChartRef = ref(null)
@@ -15,6 +30,9 @@ export function useDashboardCharts() {
     const todayTimeChartInstance = ref(null)
 
     const axisNumberFormatter = new Intl.NumberFormat('zh-CN')
+    const echartsRef = ref(null)
+    const pendingStats = ref(null)
+    const pendingTodayStats = ref(null)
 
     const measureTextWidth = (text, font) => {
         const canvas = measureTextWidth.canvas || (measureTextWidth.canvas = document.createElement('canvas'))
@@ -52,7 +70,7 @@ export function useDashboardCharts() {
         }
 
         try {
-            return echarts.init(el)
+            return echartsRef.value?.init(el) ?? null
         } finally {
             el.addEventListener = originalAddEventListener
         }
@@ -104,13 +122,15 @@ export function useDashboardCharts() {
         todayTimeChartInstance.value = null
     }
 
-    const initCharts = () => {
+    const initCharts = async () => {
         removeResizeListeners()
         disposeCharts()
+        echartsRef.value = await getEcharts()
 
         if (lineChartRef.value) {
             const chart = initEchartsWithPassiveWheel(lineChartRef.value)
             lineChartInstance.value = chart
+            if (!chart) return
             chart.setOption({
                 title: { text: '近7天访问趋势', left: 'left', textStyle: { fontSize: 14 } },
                 tooltip: {
@@ -177,7 +197,7 @@ export function useDashboardCharts() {
                         showSymbol: true,
                         symbolSize: 8,
                         areaStyle: {
-                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            color: new echartsRef.value.graphic.LinearGradient(0, 0, 0, 1, [
                                 { offset: 0, color: 'rgba(64, 158, 255, 0.5)' },
                                 { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
                             ])
@@ -231,6 +251,7 @@ export function useDashboardCharts() {
             if (elRef.value) {
                 const chart = initEchartsWithPassiveWheel(elRef.value)
                 instanceRef.value = chart
+                if (!chart) return
                 chart.setOption({
                     title: { text: title, left: 'center', textStyle: { fontSize: 14 } },
                     tooltip: {
@@ -289,6 +310,7 @@ export function useDashboardCharts() {
             if (elRef.value) {
                 const chart = initEchartsWithPassiveWheel(elRef.value)
                 instanceRef.value = chart
+                if (!chart) return
                 chart.setOption({
                     title: { text: title, left: 'left', textStyle: { fontSize: 14 } },
                     tooltip: {
@@ -319,7 +341,7 @@ export function useDashboardCharts() {
                         data: [],
                         itemStyle: {
                             borderRadius: [6, 6, 0, 0],
-                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            color: new echartsRef.value.graphic.LinearGradient(0, 0, 0, 1, [
                                 { offset: 0, color: '#83bff6' },
                                 { offset: 0.5, color: '#188df0' },
                                 { offset: 1, color: '#188df0' }
@@ -334,10 +356,25 @@ export function useDashboardCharts() {
 
         initBarChart(timeChartRef, timeChartInstance, '历史访问时间段分布', handleTimeResize)
         initBarChart(todayTimeChartRef, todayTimeChartInstance, '访问时间段分布（当天）', handleTodayTimeResize)
+
+        if (pendingStats.value) {
+            const stats = pendingStats.value
+            pendingStats.value = null
+            updateCharts(stats)
+        }
+        if (pendingTodayStats.value) {
+            const stats = pendingTodayStats.value
+            pendingTodayStats.value = null
+            updateTodayCharts(stats)
+        }
     }
 
     const updateCharts = (stats) => {
         if (!stats) return
+        if (!lineChartInstance.value && !deviceChartInstance.value && !timeChartInstance.value) {
+            pendingStats.value = stats
+            return
+        }
 
         if (lineChartInstance.value) {
             const xAxisData = (stats.last7Days || []).map((d) => {
@@ -378,6 +415,10 @@ export function useDashboardCharts() {
 
     const updateTodayCharts = (stats) => {
         if (!stats) return
+        if (!todayDeviceChartInstance.value && !todayTimeChartInstance.value) {
+            pendingTodayStats.value = stats
+            return
+        }
 
         if (todayDeviceChartInstance.value) {
             todayDeviceChartInstance.value.setOption({

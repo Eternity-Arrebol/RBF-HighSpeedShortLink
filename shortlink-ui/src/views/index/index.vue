@@ -91,7 +91,12 @@ const refreshStats = async () => {
 onMounted(() => {
     destroyed = false
     nextTick(() => {
-        initCharts()
+        const run = () => initCharts().catch(() => { })
+        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(run, { timeout: 1200 })
+        } else {
+            window.setTimeout(run, 0)
+        }
         Promise.all([fetchStats(), fetchTodayCharts()]).catch(() => { })
     })
 })

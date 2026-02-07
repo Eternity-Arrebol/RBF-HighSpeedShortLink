@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Right, Postcard } from '@element-plus/icons-vue'
@@ -18,6 +18,27 @@ const form = reactive({
     realName: '',
     phone: '',
     mail: ''
+})
+
+const warmupEcharts = () => {
+    const run = () => {
+        Promise.all([
+            import('echarts/core'),
+            import('echarts/charts'),
+            import('echarts/components'),
+            import('echarts/renderers')
+        ]).catch(() => { })
+    }
+
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 1500 })
+        return
+    }
+    window.setTimeout(run, 500)
+}
+
+onMounted(() => {
+    warmupEcharts()
 })
 
 const handleLogin = async () => {
