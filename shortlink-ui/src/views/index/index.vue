@@ -8,7 +8,7 @@ import { useDashboardCharts } from './composables/useDashboardCharts'
 const loading = ref(false)
 const refreshLoading = ref(false)
 const totalLinks = ref(0)
-const todayPv = ref(0)
+const totalUv = ref(0)
 const totalPv = ref(0)
 const topLinks = ref([])
 const topIps = ref([])
@@ -43,7 +43,7 @@ const fetchStats = async (params = {}) => {
         const res = await linkApi.getDashboardStats(params)
         if (destroyed) return
         totalLinks.value = res?.totalLinks || 0
-        todayPv.value = res?.todayPv || 0
+        totalUv.value = res?.totalUv || 0
         totalPv.value = res?.totalPv || 0
         topLinks.value = res?.topLinks || []
         topIps.value = res?.topIps || []
@@ -130,17 +130,6 @@ watch(todayStatsDate, () => {
                         </div>
                     </div>
                     <div class="stat-card glass">
-                        <div class="stat-icon-wrapper green">
-                            <el-icon>
-                                <Mouse />
-                            </el-icon>
-                        </div>
-                        <div class="stat-details">
-                            <div class="stat-label">当日点击</div>
-                            <div class="stat-value">{{ todayPv }}</div>
-                        </div>
-                    </div>
-                    <div class="stat-card glass">
                         <div class="stat-icon-wrapper red ">
                             <el-icon>
                                 <View />
@@ -149,6 +138,17 @@ watch(todayStatsDate, () => {
                         <div class="stat-details">
                             <div class="stat-label">累计PV</div>
                             <div class="stat-value">{{ totalPv }}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card glass">
+                        <div class="stat-icon-wrapper green">
+                            <el-icon>
+                                <Mouse />
+                            </el-icon>
+                        </div>
+                        <div class="stat-details">
+                            <div class="stat-label">累计UV</div>
+                            <div class="stat-value">{{ totalUv }}</div>
                         </div>
                     </div>
                     <div class="stat-card glass">
