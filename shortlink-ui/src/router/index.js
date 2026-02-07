@@ -30,12 +30,17 @@ const router = createRouter({
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/profile/index.vue')
+        },
+        {
+          path: '404',
+          name: 'notfound',
+          component: () => import('@/views/notfound/index.vue')
         }
       ]
     },
     {
       path: '/:pathMatch(.*)*',
-      redirect: '/dashboard'
+      redirect: '/404'
     }
   ]
 })
