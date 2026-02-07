@@ -48,7 +48,7 @@ const goToProfile = () => {
         <div class="sidebar-logo-container">
             <router-link to="/" class="sidebar-logo-link">
                 <div class="logo-icon">
-                    <el-image src="/src/assets/lightning.png" />
+                    <img class="logo-img" src="@/assets/lightning.png" alt="" />
                 </div>
                 <h1 class="sidebar-title">{{ sidebarTitle }}</h1>
             </router-link>
@@ -122,7 +122,7 @@ const goToProfile = () => {
     .sidebar-logo-link {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 6px;
         text-decoration: none;
 
         .logo-icon {
@@ -137,6 +137,14 @@ const goToProfile = () => {
             color: #fff;
             font-size: 20px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
         }
 
         .sidebar-title {
