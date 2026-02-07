@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:shardingsphere:classpath:shardingsphere-config-dev.yaml
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+short-link:
+  domain:
+    default: ${SHORT_LINK_DOMAIN_DEFAULT:http://localhost:8002}
+rocketmq:
+  name-server: ${ROCKETMQ_NAME_SERVER:192.168.30.3:9876}

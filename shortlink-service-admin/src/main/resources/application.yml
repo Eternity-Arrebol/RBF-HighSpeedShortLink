@@ -1,18 +1,17 @@
 server:
-  port: 8002
+  port: ${SERVER_PORT:8002}
 spring:
   application:
     name: shortlink-service-admin
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
     driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
-#    url: jdbc:shardingsphere:classpath:shardingsphere-config-${databases.env:dev}.yaml
-    url: jdbc:shardingsphere:classpath:shardingsphere-config-dev.yaml
     hikari:
       connection-init-sql: SET NAMES utf8mb4
   data:
     redis:
-      port: 6379
-      host: 127.0.0.1
+      port: ${REDIS_PORT:6379}
   mvc:
     view:
       prefix: /templates/
@@ -25,12 +24,7 @@ mybatis-plus:
       logic-delete-field: delFlag # 全局逻辑删除字段名(deleted为实体类属性名称)
       logic-delete-value: 1 # 逻辑已删除值。可选，默认值为 1
       logic-not-delete-value: 0 # 逻辑未删除值。可选，默认值为 0
-short-link:
-  domain:
-    default: http://localhost:8002
 rocketmq:
-  name-server: 192.168.30.3:9876
-
   # 生产者配置
   producer:
     group: DEFAULT_PRODUCER_GROUP
