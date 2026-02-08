@@ -41,15 +41,15 @@
             font-size: 150px;
             font-weight: 900;
             letter-spacing: 12px;
-            background: linear-gradient(90deg, #00f2fe, #4facfe, #ff00cc);
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
             -webkit-background-clip: text;
             color: transparent;
             animation: glow 3s ease-in-out infinite alternate;
         }
 
         @keyframes glow {
-            from { text-shadow: 0 0 20px rgba(79,172,254,0.4); }
-            to { text-shadow: 0 0 60px rgba(255,0,204,0.8); }
+            from { text-shadow: 0 0 20px rgba(102,126,234,0.4); }
+            to { text-shadow: 0 0 60px rgba(240,147,251,0.8); }
         }
 
         .title {
@@ -70,16 +70,16 @@
             border-radius: 30px;
             border: none;
             cursor: pointer;
-            background: linear-gradient(90deg, #00f2fe, #4facfe);
-            color: #000;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: #fff;
             font-weight: bold;
             transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(0, 242, 254, 0.4);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
         }
 
         .btn:hover {
             transform: translateY(-3px);
-            box-shadow: 0 15px 40px rgba(0, 242, 254, 0.7);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.7);
         }
 
         @media (max-width: 768px) {
@@ -97,8 +97,7 @@
 <div class="container">
     <div class="code">404</div>
     <div class="title">页面不存在</div>
-    <div class="desc">短链接可能已失效，或地址输入有误</div>
-    <button class="btn" onclick="location.href='/'">返回首页</button>
+    <div class="desc">短链可能已过期/失效/关闭，或地址输入有误</div>
 </div>
 
 <script>
@@ -134,7 +133,7 @@
         draw() {
             ctx.beginPath();
             ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fillStyle = "#4facfe";
+            ctx.fillStyle = "#667eea";
             ctx.fill();
         }
     }
@@ -154,7 +153,7 @@
                 let dist = Math.sqrt(dx * dx + dy * dy);
 
                 if (dist < MAX_DIST) {
-                    ctx.strokeStyle = "rgba(79,172,254," + (1 - dist / MAX_DIST) + ")";
+                    ctx.strokeStyle = "rgba(102,126,234," + (1 - dist / MAX_DIST) + ")";
                     ctx.lineWidth = 1;
                     ctx.beginPath();
                     ctx.moveTo(particles[a].x, particles[a].y);
