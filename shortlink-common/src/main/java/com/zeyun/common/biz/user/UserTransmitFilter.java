@@ -38,21 +38,17 @@ public class UserTransmitFilter extends OncePerRequestFilter {
 				String token = request.getHeader("Authorization");
 				if (StrUtil.isNotBlank(token)) {
 					try {
-						JSONObject entries = JwtUtil.parseToken(token);
-						// 从token中获取用户id
-						Long userId = entries.get("uid", Long.class);
-						String username = entries.get("username", String.class);
-						
-						// 验证 Redis 中是否存在该用户（检查登录状态）
-						// 注意：我们在 UserServiceImpl 中存储 Key 的格式是 "short-link:login:%s" (username)
-						String redisKey = String.format(RedisKeyConstant.USER_LOGIN_KEY, username);
-						String userInfoJson = stringRedisTemplate.opsForValue().get(redisKey);
-						
-						if (StrUtil.isBlank(userInfoJson)) {
-							// Redis 中不存在，说明用户未登录或已退出
-							// 可以选择在这里抛出异常或仅不设置 UserContext，交由后续逻辑处理
-						} else {
-							UserContext.setUser(new UserInfo(userId, username));
+						if (JwtUtil.verifyToken(token)) {
+							JSONObject entries = JwtUtil.parseToken(token);
+							Long userId = entries.get("uid", Long.class);
+							String username = entries.get("username", String.class);
+
+							String redisKey = String.format(RedisKeyConstant.USER_LOGIN_KEY, username);
+							String userInfoJson = stringRedisTemplate.opsForValue().get(redisKey);
+
+							if (StrUtil.isNotBlank(userInfoJson)) {
+								UserContext.setUser(new UserInfo(userId, username));
+							}
 						}
 					} catch (Exception e) {
 						// Token 解析失败或 Redis 连接失败，忽略，不阻塞请求
