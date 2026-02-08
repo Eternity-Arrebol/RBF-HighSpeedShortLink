@@ -11,7 +11,7 @@ spring:
       connection-init-sql: SET NAMES utf8mb4
   data:
     redis:
-      port: ${REDIS_PORT:6379}
+      port: 6379
   mvc:
     view:
       prefix: /templates/
