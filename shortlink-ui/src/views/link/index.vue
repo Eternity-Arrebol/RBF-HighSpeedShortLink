@@ -254,9 +254,20 @@ const refresh = () => {
 
 const copyText = async (text) => {
     try {
-        await navigator.clipboard.writeText(text)
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text)
+        } else {
+            // 兜底方案
+            const input = document.createElement('input')
+            input.value = text
+            document.body.appendChild(input)
+            input.select()
+            document.execCommand('copy')
+            document.body.removeChild(input)
+        }
         ElNotification.success({ title: '成功', message: '已复制到剪贴板' })
-    } catch {
+    } catch (error) {
+        console.log('复制失败:{}', error);
         ElNotification.error({ title: '错误', message: '复制失败，请手动复制' })
     }
 }
@@ -364,7 +375,7 @@ onMounted(() => {
                                 <div class="short-url-wrapper">
                                     <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
                                         scope.row.fullShortUrl
-                                        }}</a>
+                                    }}</a>
                                     <el-icon class="copy-icon" @click.stop="copyText(scope.row.fullShortUrl)">
                                         <CopyDocument />
                                     </el-icon>
