@@ -3,7 +3,7 @@ spring:
     url: jdbc:shardingsphere:classpath:shardingsphere-config-prod.yaml
   data:
     redis:
-      host: ${short-link.config.ip}
+      host: 127.0.0.1
       password: ${REDIS_PASSWORD:123456}
 short-link:
   config:
@@ -12,4 +12,4 @@ short-link:
   domain:
     default: http://${short-link.config.ip}:${short-link.config.port}
 rocketmq:
-  name-server: ${short-link.config.ip}:9876
+  name-server: 127.0.0.1:9876
