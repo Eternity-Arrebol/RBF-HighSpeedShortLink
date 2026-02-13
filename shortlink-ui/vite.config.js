@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 import AutoImport from 'unplugin-auto-import/vite'
@@ -8,6 +8,11 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, process.cwd(), '')
+    const apiPath = env.VITE_API_PATH || ''
+    const proxyTarget = (env.VITE_API_PROXY_TARGET || env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+    const proxy = apiPath && proxyTarget ? { [apiPath]: { target: proxyTarget, changeOrigin: true } } : undefined
+
     return {
         plugins: [
             vue(),
@@ -35,6 +40,7 @@ export default defineConfig(({ mode }) => {
                 }
             }
         },
-        server: undefined
+        server: proxy ? { proxy } : undefined,
+        preview: proxy ? { proxy } : undefined
     }
 })
