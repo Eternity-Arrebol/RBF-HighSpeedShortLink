@@ -33,7 +33,7 @@ public class LinkController {
 	/**
 	 * 创建短链接
 	 */
-	@PostMapping("/v1/url/create")
+	@PostMapping("/api/short-link/v1/url/create")
 	public R<ShortLinkCreateRespDTO> createShortUrl(@RequestBody ShortLinkCreateReqDTO requestParam) {
 		return R.success(linkService.createShortUrl(requestParam));
 	}
@@ -41,7 +41,7 @@ public class LinkController {
 	/**
 	 * 修改短链接信息
 	 */
-	@PostMapping("/v1/url/update")
+	@PostMapping("/api/short-link/v1/url/update")
 	public R<Void> updateShortUrl(@RequestBody ShortLinkUpdateReqDTO requestParam) {
 		linkService.updateShortUrl(requestParam);
 		return R.success(BaseErrorCode.SUCCESS_UPDATE);
@@ -52,7 +52,7 @@ public class LinkController {
 	 *
 	 * @param requestParam 完整短链接
 	 */
-	@GetMapping("/v1/url/delete")
+	@GetMapping("/api/short-link/v1/url/delete")
 	public R<Void> deleteShortUrl(@RequestParam("fullShortUrl") String requestParam) {
 		linkService.deleteShortUrl(requestParam);
 		return R.success(BaseErrorCode.SUCCESS_DELETE);
@@ -61,7 +61,7 @@ public class LinkController {
 	/**
 	 * 分页查询短链接
 	 */
-	@GetMapping("/v1/url/list")
+	@GetMapping("/api/short-link/v1/url/list")
 	public R<IPage<ShortLinkListRespDTO>> listShortUrl(@RequestParam("pageNum") Integer pageNum,
 													   @RequestParam("pageSize") Integer pageSize,
 													   @RequestParam(value = "orderDes", required = false) String orderDes,

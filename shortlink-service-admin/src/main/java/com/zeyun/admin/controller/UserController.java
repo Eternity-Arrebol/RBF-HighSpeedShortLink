@@ -27,7 +27,7 @@ public class UserController {
     /**
      * 用户登录
      */
-    @PostMapping("/api/short-link/admin/v1/user/login")
+    @PostMapping("/api/short-link/v1/user/login")
     public R<UserLoginRespDTO> login(@RequestBody UserLoginReqDTO requestParam) {
         return R.success(userService.login(requestParam));
     }
@@ -35,7 +35,7 @@ public class UserController {
     /**
      * 用户注册
      */
-    @PostMapping("/api/short-link/admin/v1/user/register")
+    @PostMapping("/api/short-link/v1/user/register")
     public R<Void> register(@RequestBody UserRegisterReqDTO requestParam) {
         userService.register(requestParam);
         return R.success();
@@ -44,7 +44,7 @@ public class UserController {
     /**
      * 修改用户信息
      */
-    @PostMapping("/api/short-link/admin/v1/user/update")
+    @PostMapping("/api/short-link/v1/user/update")
     public R<Void> update(@RequestBody UserUpdateReqDTO requestParam) {
         userService.update(requestParam);
         return R.success();
@@ -53,7 +53,7 @@ public class UserController {
     /**
      * 退出登录
      */
-    @PostMapping("/api/short-link/admin/v1/user/logout")
+    @PostMapping("/api/short-link/v1/user/logout")
     public R<Void> logout(@RequestParam("username") String username, @RequestParam("token") String token) {
         userService.logout(username, token);
         return R.success();
@@ -62,7 +62,7 @@ public class UserController {
     /**
      * 获取用户信息
      */
-    @GetMapping("/api/short-link/admin/v1/user/profile")
+    @GetMapping("/api/short-link/v1/user/profile")
     public R<UserProfileRespDTO> profile(@RequestParam("username") String username) {
         return R.success(userService.profile(username));
     }
@@ -70,7 +70,7 @@ public class UserController {
     /**
      * 修改密码
      */
-    @PostMapping("/api/short-link/admin/v1/user/password/update")
+    @PostMapping("/api/short-link/v1/user/password/update")
     public R<Void> updatePassword(@RequestBody UserUpdatePasswordReqDTO requestParam) {
         userService.updatePassword(requestParam);
         return R.success();
