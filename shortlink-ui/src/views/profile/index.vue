@@ -12,7 +12,7 @@ import {
   Calendar,
   Lock
 } from '@element-plus/icons-vue'
-import userApi from '@/api/modules/user'
+import { userApi } from '@/api/api'
 
 const loading = ref(false)
 const pageLoading = ref(false)

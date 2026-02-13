@@ -3,7 +3,7 @@ import { HomeFilled, Link, Key, CircleCloseFilled, User } from '@element-plus/ic
 import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import userApi from '@/api/modules/user'
+import { userApi } from '@/api/api'
 
 const route = useRoute()
 const router = useRouter()

@@ -10,7 +10,7 @@ import {
     Search,
     Warning
 } from '@element-plus/icons-vue'
-import linkApi from '@/api/modules/link'
+import { linkApi } from '@/api/api'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import defaultFavicon from '@/assets/default_favicon.svg'
 

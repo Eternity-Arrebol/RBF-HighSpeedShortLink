@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Right, Postcard } from '@element-plus/icons-vue'
-import userApi from '@/api/modules/user'
+import { userApi } from '@/api/api'
 
 const router = useRouter()
 const loading = ref(false)

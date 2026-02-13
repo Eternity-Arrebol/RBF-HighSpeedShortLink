@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Link, View, Mouse, WindPower, RefreshRight } from '@element-plus/icons-vue'
-import linkApi from '@/api/modules/link'
+import { linkApi } from '@/api/api'
 import { useDashboardCharts } from './composables/useDashboardCharts'
 
 const loading = ref(false)
