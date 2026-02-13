@@ -9,7 +9,7 @@ const router = useRouter()
 const loading = ref(false)
 const isRegister = ref(false)
 const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
-const appTitle = import.meta.env.VITE_APP_TITLE ?? 'Sass高性能短链接后台'
+const appTitle = import.meta.env.VITE_WEBSITE_TITLE ?? 'RBF高性能短链接平台'
 const footerText = import.meta.env.VITE_LOGIN_FOOTER_TEXT ?? '© 2026 ShortLink Team. All Rights Reserved.'
 
 const form = reactive({

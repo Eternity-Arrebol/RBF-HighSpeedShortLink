@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 
-const apiBase = (import.meta.env.VITE_API_PATH ?? '/api/short-link/v1').replace(/\/$/, '')
+const apiBase = import.meta.env.VITE_API_PATH
 
 export const userApi = {
   login(data) {

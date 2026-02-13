@@ -9,10 +9,8 @@ const route = useRoute()
 const router = useRouter()
 
 const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
-const sidebarTitle = import.meta.env.VITE_SIDEBAR_TITLE ?? 'RBF高性能短链系统'
-const defaultAvatarUrl =
-    import.meta.env.VITE_DEFAULT_AVATAR_URL ??
-    'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
+const sidebarTitle = import.meta.env.VITE_WEBSITE_TITLE ?? 'RBF高性能短链接平台'
+const defaultAvatarUrl = 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
 
 const token = computed(() => localStorage.getItem(tokenStorageKey) || '')
 const hasToken = computed(() => Boolean(token.value))
