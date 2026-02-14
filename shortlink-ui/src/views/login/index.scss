@@ -4,6 +4,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 24px;
     background: radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 40%),
         radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 40%), var(--app-bg);
 }
@@ -92,6 +93,111 @@
     font-size: 12px;
     color: var(--app-text-3);
     opacity: 0.8;
+}
+
+@media (max-width: 1024px) {
+    .login-container {
+        padding: 32px;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .login-box {
+        width: 520px;
+        padding: 36px 32px;
+    }
+
+    .login-header {
+        margin-bottom: 24px;
+
+        .logo img {
+            height: 64px;
+            width: 180px;
+        }
+
+        .title {
+            font-size: 24px;
+        }
+    }
+
+    .form-item {
+        margin-bottom: 18px;
+    }
+}
+
+@media (max-width: 768px) {
+    .login-container {
+        padding: 24px 16px;
+    }
+
+    .login-box {
+        width: 100%;
+        max-width: 420px;
+        padding: 28px 22px;
+        border-radius: 14px;
+    }
+
+    .login-header {
+        margin-bottom: 20px;
+
+        .logo img {
+            height: 56px;
+            width: 160px;
+        }
+
+        .title {
+            font-size: 22px;
+        }
+
+        .sub-title {
+            font-size: 13px;
+        }
+    }
+
+    .submit-btn {
+        height: 42px;
+        font-size: 15px;
+    }
+
+    .login-footer {
+        margin-top: 22px;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .login-container {
+        padding: 20px 12px;
+    }
+
+    .login-box {
+        padding: 24px 18px;
+        border-radius: 12px;
+    }
+
+    .login-header {
+        .logo img {
+            height: 48px;
+            width: 140px;
+        }
+
+        .title {
+            font-size: 20px;
+        }
+    }
+
+    .form-item {
+        margin-bottom: 16px;
+    }
+
+    .mode-switch {
+        margin-top: 16px;
+    }
+
+    .login-footer {
+        margin-top: 18px;
+        font-size: 11px;
+    }
 }
 
 /* Custom Input Styles to match glass theme */
