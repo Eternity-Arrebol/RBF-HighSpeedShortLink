@@ -102,51 +102,120 @@ RocketMQ 异步统计处理
 
 性能:能够承担2k 的qps；
 ## Nginx 生产部署（SPA + 反向代理）
-```nginx
-server {
-    listen 80;
-    server_name 192.168.30.4;
-    index index.html;
-    access_log /www/sites/192.168.30.4/log/access.log main;
-    error_log /www/sites/192.168.30.4/log/error.log;
 
-    location ~ ^/(\.user.ini|\.htaccess|\.git|\.env|\.svn|\.project|LICENSE|README.md) {
+实战部署：
+
+```nginx
+server
+{
+    listen 80;
+    listen 443 ssl;
+    listen 443 quic;
+    http2 on;
+    server_name link.0ms.top;
+    index index.html index.htm default.htm default.html;
+    root /www/wwwroot/shortlink;
+    include /www/server/panel/vhost/nginx/extension/shortlink/*.conf;
+    #CERT-APPLY-CHECK--START
+    # 用于SSL证书申请时的文件验证相关配置 -- 请勿删除
+    include /www/server/panel/vhost/nginx/well-known/shortlink.conf;
+    #CERT-APPLY-CHECK--END
+
+    #SSL-START SSL相关配置，请勿删除或修改下一行带注释的404规则
+    #error_page 404/404.html;
+    #HTTP_TO_HTTPS_START
+    set $isRedcert 1;
+    if ($server_port != 443) {
+        set $isRedcert 2;
+    }
+    if ( $uri ~ /\.well-known/ ) {
+        set $isRedcert 1;
+    }
+    if ($isRedcert != 1) {
+        rewrite ^(/.*)$ https://$host$1 permanent;
+    }
+    #HTTP_TO_HTTPS_END
+    ssl_certificate    /www/server/panel/vhost/cert/shortlink/fullchain.pem;
+    ssl_certificate_key    /www/server/panel/vhost/cert/shortlink/privkey.pem;
+    ssl_protocols TLSv1.1 TLSv1.2 TLSv1.3;
+    ssl_ciphers EECDH+CHACHA20:EECDH+CHACHA20-draft:EECDH+AES128:RSA+AES128:EECDH+AES256:RSA+AES256:EECDH+3DES:RSA+3DES:!MD5;
+    ssl_prefer_server_ciphers on;
+    ssl_session_tickets on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+    add_header Strict-Transport-Security "max-age=31536000";
+    add_header Alt-Svc 'quic=":443"; h3=":443"; h3-29=":443"; h3-27=":443";h3-25=":443"; h3-T050=":443"; h3-Q050=":443";h3-Q049=":443";h3-Q048=":443"; h3-Q046=":443"; h3-Q043=":443"';
+    error_page 497  https://$host$request_uri;
+
+
+    #SSL-END
+
+    #REWRITE-START 伪静态相关配置
+    include /www/server/panel/vhost/rewrite/java_shortlink.conf;
+    #REWRITE-END
+
+    #禁止访问的文件或目录
+    location ~ ^/(\.user.ini|\.htaccess|\.git|\.svn|\.project|LICENSE|README.md|package.json|package-lock.json|\.env) {
         return 404;
     }
-    location ^~ /.well-known/acme-challenge {
-        allow all;
-        root /usr/share/nginx/html;
+
+    #一键申请SSL证书验证目录相关设置
+    location /.well-known/ {
+        root /www/wwwroot/java_node_ssl;
     }
+
+    #禁止在证书验证目录放入敏感文件
     if ( $uri ~ "^/\.well-known/.*\.(php|jsp|py|js|css|lua|ts|go|zip|tar\.gz|rar|7z|sql|bak)$" ) {
         return 403;
     }
 
-    root /www/sites/192.168.30.4/index;
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:8002;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /v1/ {
-        proxy_pass http://127.0.0.1:8002;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location ~* \.(?:js|css|png|jpg|jpeg|gif|svg|ico|webp|avif|woff2?)$ {
-        expires 30d;
-        add_header Cache-Control "public, max-age=2592000, immutable";
-        try_files $uri =404;
-    }
-
+    #STATIC-START 静态资源相关配置
     location / {
-        try_files $uri $uri/ /index.html;
+         root /www/wwwroot/shortlink/dist;
+         index index.html;
+         try_files $uri $uri/ /index.html;
     }
+    #STATIC-END
+
+    #PROXY-LOCAl-START 代理本地服务的相关配置
+    #PROXY-START/api/shortlink/
+    location /api/short-link/v1/ {
+        proxy_pass http://127.0.0.1:8002;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header REMOTE-HOST $remote_addr;        proxy_set_header X-Host $host:$server_port;
+        proxy_set_header X-Scheme $scheme;
+        proxy_connect_timeout 30s;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 30s;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+    #PROXY-END/api/shortlink/
+
+    
+    #PROXY-LOCAl-END
+
+    access_log  /www/wwwlogs/shortlink.log;
+    error_log  /www/wwwlogs/shortlink.error.log;
 }
 ```
+
+首页nginx配置：
+
+```yaml
+# 短链接规则 - 必须在静态资源规则前面.放在location的第一个避免被覆盖
+    location ~ "^/[a-zA-Z0-9]{6}$" {
+        proxy_pass http://127.0.0.1:8002;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 5s;
+        proxy_send_timeout 5s;
+    }
+```
+

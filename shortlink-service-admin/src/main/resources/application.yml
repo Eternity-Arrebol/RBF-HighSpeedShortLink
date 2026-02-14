@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8002}
+  forward-headers-strategy: framework
 spring:
   application:
     name: shortlink-service-admin

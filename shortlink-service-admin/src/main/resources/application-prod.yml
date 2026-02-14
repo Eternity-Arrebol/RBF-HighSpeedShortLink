@@ -1,5 +1,5 @@
 server:
-  address: 192.168.30.5
+  address: 127.0.0.1
 spring:
   datasource:
     url: jdbc:shardingsphere:classpath:shardingsphere-config-prod.yaml
@@ -9,6 +9,6 @@ spring:
       password: abcdef
 short-link:
   domain:
-    default: http://${server.address}:${server.port}
+    default: https://0ms.top
 rocketmq:
   name-server: 127.0.0.1:9876

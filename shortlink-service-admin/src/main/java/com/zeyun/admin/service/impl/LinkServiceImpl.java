@@ -42,6 +42,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -252,11 +253,16 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 	@Override
 	public void redirect(String shortUri, HttpServletRequest request, HttpServletResponse response) throws IOException {
 		// 构建完整短链
-		String scheme = request.getScheme(); // http
+		/* String scheme = request.getScheme(); // http
 		String serverName = request.getServerName(); // www.example.com
 		int port = request.getServerPort();
 		String portPart = (port == 80 || port == 443) ? "" : ":" + port;
-		String fullShortUrl = scheme + "://" + serverName + portPart + "/" + shortUri;
+		String old_fullShortUrl = scheme + "://" + serverName + portPart + "/" + shortUri;
+		log.info("old_fullShortUrl: {}", old_fullShortUrl); // 注意nginx的配置 */
+
+		// 更加方便的获取请求的完整URL
+		String fullShortUrl = ServletUriComponentsBuilder.fromCurrentRequestUri().build().toUriString();
+		// log.info("fullShortUrl: {}", fullShortUrl);
 
 		// ==================== 2. L1缓存：热点数据快速返回 ====================
 		String cachedUrl = getCachedOriginalUrl(fullShortUrl);
