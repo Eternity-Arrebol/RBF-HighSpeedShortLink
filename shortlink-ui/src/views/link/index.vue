@@ -1,6 +1,8 @@
 <script setup>
 import { useLinkPage } from './index.js'
+import { useResponsive } from '@/composables/useResponsive'
 
+const { isMobile } = useResponsive()
 const {
     tableData,
     total,
@@ -63,8 +65,8 @@ const {
             </div>
 
             <div class="table glass">
-                <el-table :data="tableData" style="width: 100%" border row-key="id" class="custom-table"
-                    @sort-change="handleSortChange">
+                <el-table v-if="!isMobile" :data="tableData" style="width: 100%" border row-key="id"
+                    class="custom-table" @sort-change="handleSortChange">
                     <el-table-column label="短链接信息" min-width="200" prop="createTime">
                         <template #default="scope">
                             <div class="info-cell">
@@ -84,7 +86,7 @@ const {
                                 <div class="short-url-wrapper">
                                     <a class="short-url" :href="scope.row.fullShortUrl" target="_blank">{{
                                         scope.row.fullShortUrl
-                                    }}</a>
+                                        }}</a>
                                     <el-icon class="copy-icon" @click.stop="copyText(scope.row.fullShortUrl)">
                                         <CopyDocument />
                                     </el-icon>
@@ -145,16 +147,69 @@ const {
                     </el-table-column>
                 </el-table>
 
+                <!-- Mobile Card List -->
+                <div v-else class="mobile-list">
+                    <div v-for="item in tableData" :key="item.id" class="mobile-card">
+                        <div class="card-header">
+                            <div class="card-info">
+                                <el-avatar shape="square" :size="32" :src="item.favicon || defaultFavicon" />
+                                <div class="card-title-group">
+                                    <div class="card-title">{{ item.description || '暂无描述' }}</div>
+                                    <div class="card-time">{{ item.createTime }}</div>
+                                </div>
+                            </div>
+                            <div class="card-status">
+                                <el-tag
+                                    :type="item.enableStatus === 0 ? 'success' : item.enableStatus === 2 ? 'warning' : 'danger'"
+                                    size="small" round>
+                                    {{ item.enableStatus === 0 ? '启用' : item.enableStatus === 2 ? '已过期' : '禁用' }}
+                                </el-tag>
+                            </div>
+                        </div>
+                        <div class="card-content">
+                            <div class="url-item">
+                                <div class="url-label">短链</div>
+                                <div class="url-value">
+                                    <a :href="item.fullShortUrl" target="_blank" class="short-url-link">{{
+                                        item.fullShortUrl }}</a>
+                                    <el-icon class="copy-icon" @click.stop="copyText(item.fullShortUrl)">
+                                        <CopyDocument />
+                                    </el-icon>
+                                </div>
+                            </div>
+                            <div class="url-item">
+                                <div class="url-label">原链</div>
+                                <div class="url-value origin-url">{{ item.originUrl }}</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-stats">
+                                <span class="stat-item">点击量: <strong>{{ item.clickNum || 0 }}</strong></span>
+                                <span class="stat-item">有效期: <strong>{{ item.validDateType === 0 ? '永久' : item.validDate
+                                        }}</strong></span>
+                            </div>
+                            <div class="card-actions">
+                                <el-button type="primary" link :icon="Edit" @click="handleEdit(item)">编辑</el-button>
+                                <el-button type="danger" link :icon="Delete"
+                                    @click="handleDeleteClick(item)">删除</el-button>
+                            </div>
+                        </div>
+                    </div>
+                    <el-empty v-if="tableData.length === 0" description="暂无数据" />
+                </div>
+
                 <div class="pagination">
                     <el-pagination v-model:current-page="queryParams.pageNum" v-model:page-size="queryParams.pageSize"
-                        :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="total"
-                        background small @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+                        :page-sizes="[10, 20, 50, 100]"
+                        :layout="isMobile ? 'prev, pager, next' : 'total, sizes, prev, pager, next, jumper'"
+                        :total="total" background small @size-change="handleSizeChange"
+                        @current-change="handleCurrentChange" />
                 </div>
             </div>
 
             <!-- Create / Edit Dialog -->
-            <el-dialog v-model="dialogVisible" :title="dialogTitle" width="680px" destroy-on-close align-center
-                class="gorgeous-dialog" @close="resetForm">
+            <el-dialog v-model="dialogVisible" :title="dialogTitle" :width="isMobile ? '95%' : '680px'" destroy-on-close
+                align-center class="gorgeous-dialog" @close="resetForm">
                 <el-form ref="formRef" :model="formData" :rules="rules" label-width="90px" class="dialog-form">
                     <el-form-item label="跳转链接" prop="originUrl">
                         <div class="url-input-group">

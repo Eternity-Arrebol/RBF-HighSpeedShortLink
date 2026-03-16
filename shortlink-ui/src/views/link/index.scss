@@ -15,6 +15,13 @@
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.6);
+
+    @media (max-width: 768px) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 16px;
+    }
 }
 
 .top-left {
@@ -38,7 +45,14 @@
 .top-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+
+    @media (max-width: 768px) {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+    }
 }
 
 .search-input {
@@ -47,6 +61,21 @@
 
     &:focus-within {
         width: 320px;
+    }
+
+    @media (max-width: 768px) {
+        width: 100%;
+        max-width: none;
+
+        &:focus-within {
+            width: 100%;
+        }
+    }
+}
+
+.create-btn {
+    @media (max-width: 768px) {
+        padding: 8px 12px;
     }
 }
 
@@ -61,6 +90,143 @@
     display: flex;
     flex-direction: column;
     border: 1px solid rgba(255, 255, 255, 0.6);
+
+    @media (max-width: 768px) {
+        padding: 12px;
+        background: transparent;
+        box-shadow: none;
+        border: none;
+        overflow-y: auto;
+    }
+}
+
+/* Mobile List Styles */
+.mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mobile-card {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
+    .card-info {
+        display: flex;
+        gap: 12px;
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .card-title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+    }
+
+    .card-title {
+        font-weight: 600;
+        font-size: 14px;
+        color: #303133;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .card-time {
+        font-size: 12px;
+        color: #909399;
+    }
+
+    .card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        background: rgba(0, 0, 0, 0.02);
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .url-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .url-label {
+        font-size: 12px;
+        color: #909399;
+        font-weight: 500;
+    }
+
+    .url-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        word-break: break-all;
+    }
+
+    .short-url-link {
+        color: #409eff;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .origin-url {
+        color: #606266;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .copy-icon {
+        color: #909399;
+        cursor: pointer;
+
+        &:hover {
+            color: #409eff;
+        }
+    }
+
+    .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        padding-top: 12px;
+    }
+
+    .card-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 12px;
+        color: #606266;
+
+        strong {
+            color: #303133;
+        }
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 8px;
+    }
 }
 
 .pagination {

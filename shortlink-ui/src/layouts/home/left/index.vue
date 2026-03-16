@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '@/api/api'
+import { useResponsive } from '@/composables/useResponsive'
 
 const route = useRoute()
 const router = useRouter()
+const { isMobile } = useResponsive()
 
 const tokenStorageKey = import.meta.env.VITE_TOKEN_STORAGE_KEY ?? 'token'
 const sidebarTitle = import.meta.env.VITE_WEBSITE_TITLE ?? 'RBF高性能短链接平台'
@@ -107,9 +109,11 @@ const goToProfile = () => {
     display: flex;
     flex-direction: column;
     height: 100%;
+    overflow: hidden;
 }
 
 .sidebar-logo-container {
+    flex-shrink: 0;
     position: relative;
     width: 100%;
     height: 80px;
@@ -158,6 +162,7 @@ const goToProfile = () => {
 
 .menu-scroll {
     flex: 1;
+    overflow-y: auto;
 }
 
 .el-menu-vertical {
@@ -187,6 +192,7 @@ const goToProfile = () => {
 }
 
 .user-profile {
+    flex-shrink: 0;
     padding: 20px;
     background: rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(10px);

@@ -1,6 +1,8 @@
 <script setup>
 import { useProfilePage } from './index.js'
+import { useResponsive } from '@/composables/useResponsive'
 
+const { isMobile } = useResponsive()
 const {
   loading,
   pageLoading,
@@ -166,8 +168,8 @@ const {
       </template>
     </el-skeleton>
 
-    <el-dialog v-model="passwordDialogVisible" title="修改密码" width="420px">
-      <el-form :model="passwordForm" label-width="110px">
+    <el-dialog v-model="passwordDialogVisible" title="修改密码" :width="isMobile ? '95%' : '420px'">
+      <el-form :model="passwordForm" :label-width="isMobile ? '90px' : '110px'">
         <el-form-item label="旧密码">
           <el-input v-model="passwordForm.oldPassword" type="password" show-password autocomplete="off" />
         </el-form-item>
