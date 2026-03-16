@@ -264,7 +264,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 		String fullShortUrl = ServletUriComponentsBuilder.fromCurrentRequestUri().build().toUriString();
 		// log.info("fullShortUrl: {}", fullShortUrl);
 
-		// ==================== 2. L1缓存：热点数据快速返回 ====================
+		// ==================== L1缓存：热点数据快速返回 ====================
 		String cachedUrl = getCachedOriginalUrl(fullShortUrl);
 		if (cachedUrl != null) {
 			doRedirect(response, cachedUrl, fullShortUrl, request);
@@ -275,7 +275,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			return;
 		}
 
-		// ==================== 5. 分布式锁：防止缓存击穿 ====================
+		// ==================== 分布式锁：防止缓存击穿 ====================
 		// 热点key失效时，只允许一个线程查DB并重建缓存
 		RLock lock = redissonClient.getLock(String.format(LOCK_GOTO_SHORT_LINK_KEY, fullShortUrl));
 
@@ -300,7 +300,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				log.warn("锁等待超时，降级直接查询DB: {}", fullShortUrl);
 			}
 
-			// ==================== 6. Double Check：避免重复查询 ====================
+			// ==================== Double Check：避免重复查询 ====================
 			cachedUrl = getCachedOriginalUrl(fullShortUrl);
 			if (cachedUrl != null) {
 				doRedirect(response, cachedUrl, fullShortUrl, request);
@@ -311,16 +311,17 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				return;
 			}
 
-			// ==================== 7. 查询数据库 ====================
+			// ==================== 查询DB ====================
 			LambdaQueryWrapper<LinkDO> wrapper = Wrappers.lambdaQuery(LinkDO.class)
 					.eq(LinkDO::getFullShortUrl, fullShortUrl)
 					.eq(LinkDO::getDelFlag, 0);          // 未删除
 
 			LinkDO link = baseMapper.selectOne(wrapper);
 
-			// ==================== 8. 数据校验与缓存回写 ====================
+			// ==================== 数据校验与缓存回写 ====================
 			if (link == null) {
 				try {
+					// 查询空值，说明是无效请求，建立空值缓存
 					stringRedisTemplate.opsForValue().set(
 							String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl),
 							"-",
@@ -356,11 +357,11 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 				return;
 			}
 
-			// ==================== 9. 回写缓存（带随机过期时间） ====================
+			// ==================== 回写缓存（带随机过期时间） ====================
 			String originalUrl = link.getOriginUrl();
 			cacheLinkWithRandomTTL(fullShortUrl, originalUrl, link.getValidDate());
 
-			// ==================== 10. 执行重定向与异步统计 ====================
+			// ==================== 执行重定向与异步统计 ====================
 			doRedirect(response, originalUrl, fullShortUrl, request);
 
 		} catch (InterruptedException e) {
@@ -371,7 +372,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			log.error("短链接重定向异常: {}", fullShortUrl, e);
 			redirectToNotFound(response);
 		} finally {
-			// ==================== 11. 释放锁 ====================
+			// ==================== 释放锁 ====================
 			try {
 				if (lock != null && lock.isHeldByCurrentThread()) {
 					lock.unlock();
@@ -412,10 +413,7 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 			}
 			String originUrl = requestParam.getOriginUrl();
 			originUrl += UUID.randomUUID().toString();
-			// 短链接哈希算法生成冲突问题如何解决？详情查看：https://nageoffer.com/shortlink/question
 			shorUri = HashUtil.hashToBase62(originUrl);
-			// 判断短链接是否存在为什么不使用Set结构？详情查看：https://nageoffer.com/shortlink/question
-			// 如果布隆过滤器挂了，里边存的数据全丢失了，怎么恢复呢？详情查看：https://nageoffer.com/shortlink/question
 			if (!bloomFilter.contains(createShortLinkDefaultDomain + "/" + shorUri)) {
 				break;
 			}
@@ -516,7 +514,6 @@ public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements 
 
 	/**
 	 * 异步记录访问统计
-	 * <p>
 	 * 设计思路：
 	 * 1. 使用独立线程池，避免阻塞重定向主流程
 	 * 2. 异常捕获，确保统计失败不影响重定向
