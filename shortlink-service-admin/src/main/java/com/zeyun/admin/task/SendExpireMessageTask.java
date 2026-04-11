@@ -67,16 +67,15 @@ public class SendExpireMessageTask {
 			LocalDateTime targetDateTime = LocalDateTime.ofInstant(targetInstant, zoneId);
 
 			// 现在可以安全比较
-			Duration duration = Duration.between(now, targetDateTime);
-			long delayMillis = duration.toMillis();
+			long delayMillis = Duration.between(now, targetDateTime).toMillis();
 			DelayUpdateDbDTO bean = BeanUtil.toBean(dto, DelayUpdateDbDTO.class);
 			log.info("即将过期的短链:{}", bean.getFullShortUrl());
 			if (delayMillis < 0) {
 				log.info("过期时间为负");
 				return;
 			}
-
-			delayUpdateProducer.sendDelayUpdateDB(bean, delayMillis);
+			// 传入的是目标的投递时间的时间戳
+			delayUpdateProducer.sendDelayUpdateDB(bean, targetDateTime.atZone(zoneId).toInstant().toEpochMilli());
 		});
 	}
 }

@@ -10,6 +10,10 @@ import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -18,13 +22,17 @@ public class DelayUpdateProducer {
 
 	private final RocketMQTemplate rocketMQTemplate;
 
-	public void sendDelayUpdateDB(DelayUpdateDbDTO dto, Long delayTime) {
+	public void sendDelayUpdateDB(DelayUpdateDbDTO dto, Long deliverTimeMs) {
 		Message message = new Message(
 				TOPIC,
 				JSON.toJSONBytes(dto)
 		);
-		log.info("生产者收到消息:{},过期时间={}", dto.getFullShortUrl(), delayTime);
-		message.setDeliverTimeMs(delayTime); // 绝对时间消费
+		LocalDateTime time = LocalDateTime.ofInstant(
+				Instant.ofEpochMilli(deliverTimeMs),
+				ZoneId.systemDefault()
+		);
+		log.info("生产者收到消息:{},过期时间={}", dto.getFullShortUrl(), time);
+		message.setDeliverTimeMs(deliverTimeMs); // 绝对时间消费
 		// message.setDelayTimeMs(delayTime); // 时间转换level消费
 		try {
 			rocketMQTemplate.getProducer().send(message, new SendCallback() {
